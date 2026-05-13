@@ -1,31 +1,24 @@
 # LightRAG Novel Continuation Skill
 
-Bilingual skill package for continuing long-form serial fiction with an existing LightRAG knowledge base.
+Bilingual Codex skill package for continuing long-form serial fiction with an existing LightRAG knowledge base.
 
-This repository contains:
+The skill treats LightRAG as a **Canon Engine**, not as a fiction writer:
 
-- English skill: [`SKILL.md`](./SKILL.md) and [`skills/en-US/`](./skills/en-US/)
-- Chinese skill: [`SKILL.zh-CN.md`](./SKILL.zh-CN.md) and [`skills/zh-CN/`](./skills/zh-CN/)
-- Prompt templates for brief parsing, retrieval planning, context-pack building, outlining, auditing, writing, revision, and LightRAG writeback
-- YAML schema examples and LightRAG adapter contracts
+1. Parse the user's request into a structured brief.
+2. Plan canon retrieval across plot, characters, world rules, active threads, style, and negative constraints.
+3. Query LightRAG in context-only mode when possible.
+4. Compress retrieval results into a Canon Context Pack with source references.
+5. Generate and audit an outline.
+6. Write one scene at a time.
+7. Audit and revise each scene.
+8. After user approval, extract delta cards for a human-reviewed LightRAG ingestion queue.
 
-## Core idea
-
-Do not ask LightRAG to write the novel directly. Use LightRAG as the **Canon Engine**:
-
-1. Retrieve canon context with `mixcontext`, `localcontext`, `globalcontext`, and `naivecontext`.
-2. Compress retrieval results into a `Canon Context Pack`.
-3. Generate and audit an outline.
-4. Write one scene at a time.
-5. Audit and revise each scene.
-6. After human approval, extract delta cards for LightRAG ingestion.
-
-## Suggested repository layout
+## Repository Layout
 
 ```text
 .
-├── SKILL.md                  # English default skill
-├── SKILL.zh-CN.md            # Chinese skill
+├── SKILL.md                  # English root skill entry
+├── SKILL.zh-CN.md            # Chinese root skill entry for manual use
 └── skills/
     ├── en-US/
     │   ├── SKILL.md
@@ -41,22 +34,62 @@ Do not ask LightRAG to write the novel directly. Use LightRAG as the **Canon Eng
         └── examples/
 ```
 
-## Quick start
+## Which Skill Entry To Use
 
-Use the relevant `SKILL.md` as the model instruction file. The model should first run retrieval planning, then call the LightRAG adapter, then build a Canon Context Pack before writing prose.
+- Use the repository root `SKILL.md` for the default English skill.
+- Use `skills/en-US/SKILL.md` if installing only the English language package.
+- Use `skills/zh-CN/SKILL.md` if installing only the Chinese language package.
+- `SKILL.zh-CN.md` mirrors the Chinese entry for readers, but most Codex skill loaders only auto-load files named `SKILL.md`.
 
-## GitHub push
+Avoid installing both language folders under the same skill registry at the same time unless your registry supports duplicate skill names.
 
-This repository is already initialized locally with one commit. To push it manually:
+## Main Artifacts
 
-```bash
-gh repo create Linorman/lightrag-novel-continuation-skill --private --source . --remote origin --push
+- `brief.yaml`
+- `retrieval_plan.yaml`
+- `retrieval_results/*.yaml`
+- `canon_context_pack.yaml`
+- `chapter_outline.yaml`
+- `outline_audit.yaml`
+- `scene_S01_draft.md`
+- `scene_S01_audit.yaml`
+- `scene_S01_final.md`
+- `delta_package.yaml`
+
+The schemas in `skills/*/schemas/` describe the expected shape of the structured artifacts.
+
+## Integration
+
+This repository now includes a reusable adapter at `scripts/lightrag_adapter.py`, with identical copies in `skills/en-US/scripts/` and `skills/zh-CN/scripts/` for language-only installs.
+
+Import the adapter from the installed skill package and call the backend that matches your environment:
+
+```python
+from scripts.lightrag_adapter import (
+    normalize_chat_context,
+    retrieve_context_core,
+    retrieve_context_http,
+)
 ```
 
-Or, after creating an empty remote repository:
+Use `retrieve_context_core()` for an in-process LightRAG object, `retrieve_context_http()` for a LightRAG HTTP endpoint, and `normalize_chat_context()` when the user has copied output from `/mixcontext` or similar commands.
 
-```bash
-git remote add origin https://github.com/Linorman/lightrag-novel-continuation-skill.git
-git branch -M main
-git push -u origin main
+See `skills/en-US/examples/lightrag_adapter_contract.md` for the normalized return shape and examples.
+
+## Validation
+
+On Windows, force UTF-8 when running the Codex skill validator:
+
+```powershell
+$env:PYTHONUTF8='1'
+python C:\Users\Administrator\.codex\skills\.system\skill-creator\scripts\quick_validate.py .
+python C:\Users\Administrator\.codex\skills\.system\skill-creator\scripts\quick_validate.py .\skills\en-US
+python C:\Users\Administrator\.codex\skills\.system\skill-creator\scripts\quick_validate.py .\skills\zh-CN
+python -m pytest tests\test_lightrag_adapter.py
 ```
+
+The schemas are YAML-form JSON Schema documents and can be used by any JSON Schema validator after loading YAML.
+
+## Notice
+
+No license is granted by this repository unless the owner adds one explicitly. The package contains no private novel text or LightRAG database files.

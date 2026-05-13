@@ -1,10 +1,64 @@
-delta_package:
-  canon_status: string
-  source: map
-  scene_card: map
-  confirmed_new_facts: list
-  character_state_deltas: map
-  relationship_deltas: list
-  arc_deltas: list
-  new_constraints: list
-  suggested_lightrag_documents: list
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Delta Package"
+type: object
+required:
+  - delta_package
+properties:
+  delta_package:
+    type: object
+    required:
+      - canon_status
+      - source
+      - scene_card
+      - confirmed_new_facts
+      - character_state_deltas
+      - relationship_deltas
+      - arc_deltas
+      - new_constraints
+      - ingestion_queue
+    properties:
+      canon_status:
+        enum: [pending_human_approval]
+      source:
+        type: object
+        required: [approved_by_user]
+        properties:
+          series: { type: [string, "null"] }
+          volume: { type: [string, "null"] }
+          chapter: { type: [string, "null"] }
+          scene_id: { type: [string, "null"] }
+          approved_by_user: { type: boolean }
+      scene_card:
+        type: object
+        required: [summary, characters, scene_result]
+      confirmed_new_facts:
+        type: array
+        items:
+          type: object
+          required: [fact, type, risk, evidence_quote, requires_human_review]
+          properties:
+            fact: { type: string }
+            type: { enum: [plot, character, relationship, location, object, world_rule, organization] }
+            risk: { enum: [low, medium, high] }
+            evidence_quote: { type: string }
+            source_refs: { type: array, items: { type: string } }
+            requires_human_review: { type: boolean }
+      character_state_deltas:
+        type: object
+      relationship_deltas:
+        type: array
+      arc_deltas:
+        type: array
+      new_constraints:
+        type: array
+      ingestion_queue:
+        type: array
+        items:
+          type: object
+          required: [doc_type, title, content, risk, approved_for_ingestion]
+          properties:
+            doc_type: { enum: [canon_text, scene_card, entity_card, arc_card, constraint_card] }
+            title: { type: string }
+            content: { type: string }
+            risk: { enum: [low, medium, high] }
+            approved_for_ingestion: { type: boolean }

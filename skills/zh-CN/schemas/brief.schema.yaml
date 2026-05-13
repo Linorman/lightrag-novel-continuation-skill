@@ -1,29 +1,83 @@
-brief:
-  task_type: string
-  target:
-    series: string|null
-    volume: string|null
-    chapter: string|null
-    scene: string|null
-    position_after: string|null
-    output_unit: string
-    target_length_cn_chars: int|null
-  narrative_intent:
-    pov: string|null
-    tone: list
-    chapter_goal: string|null
-    scene_goal: string|null
-    must_include: list
-    must_avoid: list
-    desired_emotional_arc: string|null
-  canon_requirements:
-    required_characters: list
-    optional_characters: list
-    forbidden_characters: list
-    locations: list
-    active_threads: list
-    forbidden_reveals: list
-    knowledge_boundaries: list
-  risk_level: string
-  missing_information: list
-  assumptions: list
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "LightRAG Novel Continuation Brief"
+type: object
+required:
+  - brief
+properties:
+  brief:
+    type: object
+    required:
+      - task_type
+      - workflow_mode
+      - canon_mode
+      - target
+      - narrative_intent
+      - canon_requirements
+      - retrieval_requirements
+      - approval_policy
+      - risk_level
+      - missing_information
+      - assumptions
+    properties:
+      task_type:
+        enum: [continue, outline, revise, audit, delta_extract, canon_query, unknown]
+      workflow_mode:
+        enum: [strict, compact, one_pass_draft]
+      canon_mode:
+        enum: [canon_preserving, au_allowed, non_canon_exploration, unknown]
+      target:
+        type: object
+        required: [output_unit]
+        properties:
+          series: { type: [string, "null"] }
+          volume: { type: [string, "null"] }
+          chapter: { type: [string, "null"] }
+          scene: { type: [string, "null"] }
+          position_after: { type: [string, "null"] }
+          output_unit:
+            enum: [scene, chapter, outline, audit, delta_package, context_pack, unknown]
+          target_length_cn_chars: { type: [integer, "null"], minimum: 1 }
+      narrative_intent:
+        type: object
+        properties:
+          pov: { type: [string, "null"] }
+          tone: { type: array, items: { type: string } }
+          chapter_goal: { type: [string, "null"] }
+          scene_goal: { type: [string, "null"] }
+          must_include: { type: array, items: { type: string } }
+          must_avoid: { type: array, items: { type: string } }
+          desired_emotional_arc: { type: [string, "null"] }
+      canon_requirements:
+        type: object
+        properties:
+          required_characters: { type: array, items: { type: string } }
+          optional_characters: { type: array, items: { type: string } }
+          forbidden_characters: { type: array, items: { type: string } }
+          locations: { type: array, items: { type: string } }
+          active_threads: { type: array, items: { type: string } }
+          forbidden_reveals: { type: array, items: { type: string } }
+          knowledge_boundaries: { type: array, items: { type: string } }
+          high_risk_requests: { type: array, items: { type: string } }
+      retrieval_requirements:
+        type: object
+        properties:
+          adapter_available: { enum: [yes, no, unknown] }
+          user_supplied_context: { enum: [none, partial, sufficient] }
+          required_coverage:
+            type: array
+            items:
+              enum: [adjacent_plot, character_states, location_world_rules, active_threads, style_samples, negative_constraints]
+      approval_policy:
+        type: object
+        properties:
+          outline_needs_user_approval: { type: boolean }
+          prose_needs_user_approval_before_delta: { type: boolean }
+          allow_skip_intermediate_approval: { type: boolean }
+      risk_level:
+        enum: [low, medium, high]
+      missing_information:
+        type: array
+        items: { type: string }
+      assumptions:
+        type: array
+        items: { type: string }

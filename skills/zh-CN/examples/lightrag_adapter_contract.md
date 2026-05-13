@@ -1,64 +1,91 @@
 # LightRAG Adapter Contract
 
-本文件定义小说续写 workflow 与 LightRAG 的最低集成接口。
+本文件定义小说续写 workflow 与 LightRAG 知识库之间的最低集成接口。
 
-## 1. 统一函数
+可直接使用的实现位于 `scripts/lightrag_adapter.py`。本文件作为接口契约和项目定制参考。
+
+## 统一函数
 
 ```python
-def retrieve_context(
+async def retrieve_context(
     query: str,
     mode: str = "mix",
     only_context: bool = True,
+    query_id: str | None = None,
     top_k: int | None = 20,
     chunk_top_k: int | None = 10,
     max_total_tokens: int | None = 12000,
 ) -> dict:
-    """Return LightRAG retrieval data for the continuation workflow."""
+    """Return normalized LightRAG retrieval data for the continuation workflow."""
 ```
 
-返回：
+返回结构：
 
 ```python
 {
-    "query_id": "R01",
+    "query_id": "R01_adjacent_plot",
     "mode": "mix",
     "query": "...",
     "raw_context": "...",
     "entities": [],
     "relationships": [],
-    "chunks": [],
+    "chunks": [
+        {
+            "source_ref": "R01:chunk:1",
+            "text": "...",
+            "file_path": None,
+            "chapter_id": None,
+            "scene_id": None,
+            "score": None,
+        }
+    ],
     "references": [],
-    "metadata": {},
+    "metadata": {
+        "only_context": True,
+        "warnings": [],
+    },
 }
 ```
 
-## 2. Core Python 示例
+## LightRAG Core 示例
 
 ```python
 from lightrag import QueryParam
 
-async def retrieve_context_core(rag, query, mode="mix", **kwargs):
+
+async def retrieve_context_core(rag, query, mode="mix", query_id=None, **kwargs):
     param = QueryParam(
         mode=mode,
-        only_need_context=True,
+        only_need_context=kwargs.get("only_context", True),
         top_k=kwargs.get("top_k", 20),
         chunk_top_k=kwargs.get("chunk_top_k", 10),
         max_total_tokens=kwargs.get("max_total_tokens", 12000),
     )
     result = await rag.aquery(query, param=param)
+    qid = query_id or "R_custom"
     return {
+        "query_id": qid,
         "mode": mode,
         "query": query,
         "raw_context": result,
         "entities": [],
         "relationships": [],
-        "chunks": [],
+        "chunks": [
+            {
+                "source_ref": f"{qid}:raw_context",
+                "text": result,
+                "file_path": None,
+                "chapter_id": None,
+                "scene_id": None,
+                "score": None,
+            }
+        ],
         "references": [],
-        "metadata": {},
+        "metadata": {"only_context": True, "warnings": []},
     }
 ```
 
-## 3. Server / Open WebUI 前缀示例
+## Server 或 Open WebUI 前缀示例
 
 ```text
 /mixcontext 第47章结尾后，林照、沈珩、灰塔、内廷泄密分别处于什么状态？
@@ -67,20 +94,22 @@ async def retrieve_context_core(rag, query, mode="mix", **kwargs):
 /naivecontext 最近三章 林照视角 侦查场景 文风 对白节奏
 ```
 
-## 4. HTTP API 封装建议
+如果只有 chat-style context 命令可用，把返回上下文粘贴进 `retrieval_results`，并保留原命令作为 `query`。
 
-如果使用 HTTP API，不要让 Writer prompt 直接依赖 endpoint。先写一个 adapter，把 API 结果标准化为 workflow 所需结构。
+## HTTP API 封装建议
 
-伪代码：
+如果使用 HTTP API，不要让 writer 或 auditor prompt 依赖具体 endpoint。先写 adapter，把 API 结果标准化。
 
 ```python
 import httpx
 
-async def retrieve_context_http(base_url, api_key, query, mode="mix", **kwargs):
+
+async def retrieve_context_http(base_url, api_key, query, mode="mix", query_id=None, **kwargs):
     headers = {"X-API-Key": api_key} if api_key else {}
     payload = {
         "query": query,
         "mode": mode,
+        "only_context": kwargs.get("only_context", True),
         "include_references": True,
         "top_k": kwargs.get("top_k", 20),
         "chunk_top_k": kwargs.get("chunk_top_k", 10),
@@ -90,14 +119,29 @@ async def retrieve_context_http(base_url, api_key, query, mode="mix", **kwargs):
         response = await client.post(f"{base_url}/query/data", json=payload, headers=headers)
         response.raise_for_status()
         data = response.json()
+
+    qid = query_id or "R_custom"
+    chunks = data.get("data", {}).get("chunks", [])
+    for index, chunk in enumerate(chunks, start=1):
+        chunk.setdefault("source_ref", f"{qid}:chunk:{index}")
+
     return {
+        "query_id": qid,
         "mode": mode,
         "query": query,
         "raw_context": data,
         "entities": data.get("data", {}).get("entities", []),
         "relationships": data.get("data", {}).get("relationships", []),
-        "chunks": data.get("data", {}).get("chunks", []),
+        "chunks": chunks,
         "references": data.get("data", {}).get("references", []),
-        "metadata": data.get("metadata", {}),
+        "metadata": data.get("metadata", {"only_context": True, "warnings": []}),
     }
 ```
+
+## 集成要求
+
+- 保持检索和写作分离。
+- 在所有产物中保留 `query_id` 和 `source_ref`。
+- 尽可能返回 context-only 结果。
+- API 错误应转为 blocker，不要回退到编造。
+- 未经人工确认，不得把 delta package 写回 LightRAG。

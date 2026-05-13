@@ -1,0 +1,4 @@
+interface:
+  display_name: "LightRAG Novel Continuation"
+  short_description: "Canon-safe serial fiction continuation"
+  default_prompt: "Use $lightrag-novel-continuation to continue the next scene from a LightRAG-backed novel while preserving canon."

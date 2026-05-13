@@ -1,0 +1,71 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "LightRAG Retrieval Plan"
+type: object
+required:
+  - retrieval_plan
+properties:
+  retrieval_plan:
+    type: object
+    required:
+      - objective
+      - target
+      - coverage_target
+      - queries
+      - stop_conditions
+      - expected_result_shape
+    properties:
+      objective: { type: string }
+      target: { type: object }
+      coverage_target:
+        type: object
+        properties:
+          adjacent_plot: { type: boolean }
+          character_states: { type: boolean }
+          location_world_rules: { type: boolean }
+          active_threads: { type: boolean }
+          style_samples: { type: boolean }
+          negative_constraints: { type: boolean }
+      queries:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          required:
+            - query_id
+            - group
+            - mode
+            - purpose
+            - query
+            - must_have_evidence
+            - token_budget
+            - required
+          properties:
+            query_id: { type: string }
+            group:
+              enum: [adjacent_plot, character_states, location_world_rules, active_threads, style_samples, negative_constraints, custom]
+            mode:
+              enum: [local, global, hybrid, mix, naive, bypass, localcontext, globalcontext, hybridcontext, mixcontext, naivecontext]
+            purpose: { type: string }
+            query: { type: string, minLength: 10 }
+            must_have_evidence:
+              type: array
+              items: { type: string }
+            forbidden_in_query:
+              type: array
+              items: { type: string }
+            token_budget: { type: integer, minimum: 100 }
+            required: { type: boolean }
+            fallback_if_insufficient:
+              type: array
+              items: { type: string }
+      stop_conditions:
+        type: array
+        items: { type: string }
+      expected_result_shape:
+        type: object
+        properties:
+          preserve_source_refs: { type: boolean }
+          include_entities: { type: boolean }
+          include_relationships: { type: boolean }
+          include_chunks: { type: boolean }
+          include_references: { type: boolean }

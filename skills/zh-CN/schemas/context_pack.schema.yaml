@@ -1,14 +1,109 @@
-canon_context_pack:
-  target: map
-  retrieval_coverage: map
-  current_timeline: list
-  confirmed_facts: list
-  inferred_facts: list
-  uncertain_facts: list
-  character_states: map
-  world_rules: list
-  active_threads: list
-  hard_constraints: list
-  soft_constraints: list
-  style_pack: map
-  context_gaps: list
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Canon Context Pack"
+type: object
+required:
+  - canon_context_pack
+properties:
+  canon_context_pack:
+    type: object
+    required:
+      - target
+      - source_index
+      - retrieval_coverage
+      - confirmed_facts
+      - inferred_facts
+      - uncertain_facts
+      - character_states
+      - hard_constraints
+      - style_pack
+      - context_gaps
+      - readiness
+    properties:
+      target: { type: object }
+      source_index:
+        type: array
+        items:
+          type: object
+          required: [source_ref, query_id, source_type, confidence]
+          properties:
+            source_ref: { type: string }
+            query_id: { type: string }
+            source_type: { enum: [chunk, entity, relationship, card, user_context] }
+            title: { type: [string, "null"] }
+            location: { type: [string, "null"] }
+            confidence: { enum: [low, medium, high] }
+      retrieval_coverage:
+        type: object
+        additionalProperties:
+          enum: [sufficient, partial, missing]
+      current_timeline:
+        type: array
+        items:
+          type: object
+          required: [fact, source_refs]
+          properties:
+            fact: { type: string }
+            source_refs: { type: array, items: { type: string } }
+      confirmed_facts:
+        type: array
+        items:
+          type: object
+          required: [fact, type, source_refs]
+          properties:
+            fact: { type: string }
+            type: { enum: [plot, character, location, world_rule, relationship, object, style, organization] }
+            source_refs: { type: array, items: { type: string } }
+      inferred_facts:
+        type: array
+        items:
+          type: object
+          required: [inference, basis, confidence, source_refs]
+          properties:
+            inference: { type: string }
+            basis: { type: string }
+            confidence: { enum: [low, medium, high] }
+            source_refs: { type: array, items: { type: string } }
+      uncertain_facts:
+        type: array
+        items:
+          type: object
+          required: [issue, impact, needs_user_or_canon_check]
+          properties:
+            issue: { type: string }
+            competing_versions: { type: array }
+            impact: { enum: [low, medium, high] }
+            needs_user_or_canon_check: { type: boolean }
+            source_refs: { type: array, items: { type: string } }
+      character_states:
+        type: object
+        additionalProperties:
+          type: object
+      world_rules:
+        type: array
+      active_threads:
+        type: array
+      hard_constraints:
+        type: array
+        items:
+          type: object
+          required: [constraint, reason]
+      soft_constraints:
+        type: array
+      style_pack:
+        type: object
+      context_gaps:
+        type: array
+        items:
+          type: object
+          required: [gap, impact, suggested_query, blocks_writing]
+          properties:
+            gap: { type: string }
+            impact: { enum: [low, medium, high] }
+            suggested_query: { type: string }
+            blocks_writing: { type: boolean }
+      readiness:
+        type: object
+        required: [status, reason]
+        properties:
+          status: { enum: [ready, needs_more_retrieval, blocked] }
+          reason: { type: string }

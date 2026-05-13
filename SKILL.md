@@ -1,292 +1,258 @@
 ---
 name: lightrag-novel-continuation
-description: Use this skill to continue, expand, revise, audit, and maintain long-form serial fiction with an existing LightRAG knowledge base while preserving canon, timeline, character voice, world rules, and foreshadowing.
-version: 1.1.0
-language: en-US
+description: Continue, outline, revise, audit, and maintain long-form serial fiction with an existing LightRAG knowledge base. Use for novel or web-novel continuation, chapter and scene planning, canon-safe drafting, continuity audits, style preservation, foreshadowing control, and extracting approved delta cards for later LightRAG ingestion.
 ---
 
-# LightRAG Long-Form Serial Fiction Continuation Skill
+# LightRAG Novel Continuation
 
-## 0. When to use this skill
+Use this repository-level English skill entry to continue a long-form fiction project from an existing LightRAG knowledge base without damaging canon, timeline, character state, world rules, voice, or foreshadowing.
 
-Activate this skill when the user asks to:
+Treat LightRAG as a Canon Engine. Retrieve evidence first, compress it into a Canon Context Pack, then plan, write, audit, revise, and extract deltas.
 
-- continue a long-form novel, serial fiction project, web novel, screenplay, side story, or later chapter;
-- generate a chapter outline, scene outline, plot plan, or continuation strategy from an existing LightRAG knowledge base;
-- audit a continuation draft for canon, timeline, character, worldbuilding, or foreshadowing conflicts;
-- extract confirmed new scene cards, character-state deltas, relationship deltas, arc deltas, and constraints for later LightRAG ingestion.
+## Resource Map
 
-This skill assumes the project already has a queryable LightRAG knowledge base. Treat LightRAG as a **Canon Engine**, not as a direct fiction writer.
+Load only the resources needed for the current step.
 
----
+- `skills/en-US/config/defaults.yaml`: default retrieval, writing, and revision parameters.
+- `scripts/lightrag_adapter.py`: reusable Python adapter for LightRAG Core, HTTP APIs, and copied chat/context results.
+- `skills/en-US/prompts/01_brief_parser.md`: turn the user request into a structured brief.
+- `skills/en-US/prompts/02_retrieval_planner.md`: build a multi-query LightRAG retrieval plan.
+- `skills/en-US/prompts/03_context_pack_builder.md`: compress retrieval results into a Canon Context Pack.
+- `skills/en-US/prompts/04_outline_writer.md`: produce a canon-aware chapter or scene outline.
+- `skills/en-US/prompts/05_outline_auditor.md`: audit an outline before prose writing.
+- `skills/en-US/prompts/06_scene_writer.md`: write one approved scene.
+- `skills/en-US/prompts/07_scene_auditor.md`: audit one scene draft.
+- `skills/en-US/prompts/08_revision.md`: revise only the issues found by audit.
+- `skills/en-US/prompts/09_delta_extractor.md`: extract approved writeback cards.
+- `skills/en-US/schemas/*.schema.yaml`: validate artifact shape before handing it to the next step.
+- `skills/en-US/examples/lightrag_adapter_contract.md`: read when no project adapter contract is available.
+- `skills/en-US/examples/runbook.md`: read for a concrete end-to-end example.
 
-## 1. Core principles
+## Operating Modes
 
-### 1.1 Retrieval and creation must be separate
+Choose the smallest workflow that satisfies the user request.
 
-Always retrieve canon context from LightRAG before planning or writing.
+| User request | Required workflow |
+|---|---|
+| Continue a chapter or write the next scene | Brief -> retrieval plan -> retrieval -> Canon Context Pack -> outline -> outline audit -> scene draft -> scene audit -> revision |
+| Create only an outline or plot plan | Brief -> retrieval plan -> retrieval -> Canon Context Pack -> outline -> outline audit |
+| Audit an existing draft | Brief -> retrieval plan focused on the draft's claims -> retrieval -> Canon Context Pack -> scene or outline audit |
+| Revise an existing draft | Audit first unless a valid audit report is provided -> targeted revision |
+| Extract cards for LightRAG writeback | Use only user-approved prose -> delta extractor -> human approval queue |
+| User asks for a quick one-pass draft | Still retrieve and build a compact context pack internally; label output as draft, not canon |
 
-Do **not** ask LightRAG directly:
+Ask a clarifying question only when the missing detail materially changes the task and cannot be inferred:
 
-```text
-Continue the next chapter.
-```
+- continuation position is unknown;
+- the user asks for canon rewrite but does not say whether AU/non-canon is allowed;
+- output form is ambiguous between outline, prose, audit, or delta extraction;
+- no LightRAG adapter, endpoint, or retrieved context is available.
 
-Instead, retrieve context first:
+## Canon Rules
 
-```text
-/mixcontext After the ending of Chapter 47, what are the confirmed states of Lin Zhao, Shen Heng, the Gray Tower, the Inner Court leak, the current timeline, and unresolved foreshadowing?
-```
+### Evidence Priority
 
-Then write from a structured `Canon Context Pack` built from the retrieval results.
+When facts conflict, decide in this order:
 
-### 1.2 Canon priority order
+1. Confirmed source text and approved structured canon cards.
+2. High-confidence LightRAG retrieval evidence with source references.
+3. The user's current brief.
+4. Approved outline for this run.
+5. Low-risk creative interpolation.
 
-When information conflicts, decide in this order:
+Never treat unapproved generated text as canon.
 
-1. Confirmed main text and confirmed structured canon cards
-2. High-confidence LightRAG retrieval context
-3. The user's current brief
-4. The generated outline
-5. Creative interpolation by the writing model
+### Evidence Classes
 
-If the user requests something that conflicts with canon, state the conflict and propose a canon-safe alternative.
+Classify every important fact in the Canon Context Pack.
 
-### 1.3 Drafts are not canon
+- `confirmed_facts`: directly supported by source text or approved cards.
+- `inferred_facts`: plausible but not directly stated; include basis and confidence.
+- `uncertain_facts`: conflicting, stale, missing, or weak evidence.
+- `hard_constraints`: rules that must not be violated.
+- `soft_constraints`: preferences or patterns that should be preserved when possible.
 
-AI-generated text is `draft` until the user explicitly approves it. Never use unapproved draft text as later canon.
+If evidence is missing for a necessary high-risk item, mark it as `[NEEDS_CANON: ...]` or block instead of inventing.
 
-### 1.4 Do not invent high-risk canon
+### High-Risk Facts
 
-Do not create the following without canon support:
+Do not create these without canon support or explicit non-canon permission:
 
-- protagonist origin, bloodline, or power-system rules;
-- death, betrayal, resurrection, or confirmed romance of major characters;
-- foundational world rules, historical truth, organization hierarchy, or political structure;
-- main mystery answers, final antagonist identity, or major foreshadowing payoff;
-- core-motivation reversal for an established character.
+- protagonist origin, bloodline, destiny, or power-system rules;
+- death, betrayal, resurrection, confirmed romance, pregnancy, or permanent injury of major characters;
+- foundational world rules, historical truth, organization hierarchy, political structure, or cosmology;
+- main mystery answers, final antagonist identity, prophecy meaning, or major foreshadowing payoff;
+- core-motivation reversal, secret allegiance, or moral alignment flip for an established character.
 
-When a required detail is missing, mark it explicitly:
+Low-risk details are allowed when they do not alter canon: sensory texture, incidental movement, weather, temporary passersby, non-critical objects, and minor blocking.
 
-```text
-[NEEDS_CANON: confirm whether this character knows / can use / has encountered ...]
-```
+## Retrieval Rules
 
-### 1.5 Generate scene by scene
+### Separate Retrieval From Creation
 
-Do not generate an entire volume or a very long chapter in one pass. Default workflow:
+Do not ask LightRAG to write fiction directly.
 
-1. Build the chapter outline
-2. Audit the outline
-3. Write one scene at a time
-4. Audit each scene
-5. Revise only after audit
-6. Extract deltas after user approval
-
----
-
-## 2. LightRAG usage rules
-
-### 2.1 Query mode selection
-
-Choose retrieval mode by task:
-
-| Task | Recommended mode | Purpose |
-|---|---|---|
-| Specific character, place, object, faction, ability | `local` / `localcontext` | Entity-level facts and direct relationships |
-| Main arc, themes, faction map, long-term foreshadowing | `global` / `globalcontext` | Higher-level narrative structure |
-| Character details plus broader plot context | `hybrid` / `hybridcontext` | Combine local and global evidence |
-| Knowledge graph plus text chunks | `mix` / `mixcontext` | Default before continuation work |
-| Adjacent chapter text, style, or prose samples | `naive` / `naivecontext` | Text-similarity-focused retrieval |
-| No knowledge base, only underlying LLM | `bypass` | Use only when the user explicitly disables retrieval |
-
-Default to `mixcontext`. If the retrieved context is too broad or noisy, split the request into smaller `localcontext` and `globalcontext` queries.
-
-### 2.2 Prefer context-only retrieval
-
-For this workflow, prefer context-only retrieval:
-
-- Ollama / Open WebUI-style prefixes: `/mixcontext`, `/localcontext`, `/globalcontext`
-- LightRAG Core: `QueryParam(mode="mix", only_need_context=True)`
-- API-style adapter: retrieve raw `entities`, `relationships`, `chunks`, and `references` before writing
-
-Do not use LightRAG's generated answer directly as final prose.
-
-### 2.3 Retrieval query requirements
-
-A retrieval query should include:
-
-- continuation position: volume, chapter, scene, or time point;
-- key characters;
-- key locations;
-- current plot objective;
-- constraints: who cannot appear, who does not know what, which reveal is forbidden;
-- evidence types needed: character state, timeline, world rules, style samples, foreshadowing state.
-
-Good query:
-
-```text
-/mixcontext After Chapter 47, once Lin Zhao finds the tunnel beneath the Gray Tower, what are the confirmed relationships, current states, unresolved threads, and forbidden reveals involving Lin Zhao, Shen Heng, the Gray Tower, the Inner Court, and Lin Zhao's teacher? Return only canon context useful for writing Chapter 48.
-```
-
-Bad query:
+Bad:
 
 ```text
 /mix Continue Chapter 48.
 ```
 
-### 2.4 Required retrieval groups
+Good:
 
-Before a formal continuation, run at least these six retrieval groups:
-
-1. **Adjacent plot**: previous ending, current timeline, immediate hook
-2. **Character states**: physical state, emotional state, relationships, goals, knowledge boundaries
-3. **Location and world rules**: scene location, organization rules, power system, taboos
-4. **Arcs and foreshadowing**: active threads, unresolved clues, forbidden early reveals
-5. **Style samples**: 2–5 recent or similar scenes for POV, dialogue rhythm, description density
-6. **Negative constraints**: what cannot appear, cannot be known, cannot be solved, or cannot be rewritten
-
----
-
-## 3. Standard workflow
-
-### Step 1: Parse the user brief
-
-Convert the user's natural-language request into structured YAML. Use `skills/en-US/prompts/01_brief_parser.md`.
-
-Prefer reasonable defaults instead of excessive questions. Ask only when one of these is missing and cannot be inferred:
-
-- the continuation position is completely unknown;
-- the user requests a canon rewrite but does not say whether AU/non-canon is allowed;
-- the output form is unclear and materially changes the task, such as outline versus prose.
-
-### Step 2: Create the retrieval plan
-
-Use `skills/en-US/prompts/02_retrieval_planner.md` to create a multi-query LightRAG retrieval plan.
-
-Each query must include:
-
-- `query_id`
-- `mode`
-- `query`
-- `purpose`
-- `must_have_evidence`
-- `token_budget`
-
-### Step 3: Retrieve from LightRAG
-
-Use the project's LightRAG adapter. The adapter should implement:
-
-```python
-def retrieve_context(
-    query: str,
-    mode: str = "mix",
-    only_context: bool = True,
-    top_k: int | None = None,
-    max_total_tokens: int | None = None,
-) -> RetrievalResult:
-    ...
+```text
+/mixcontext After Chapter 47, what are the confirmed states, unresolved threads, forbidden reveals, and style constraints involving Lin Zhao, Shen Heng, the Gray Tower, and the Inner Court leak?
 ```
 
-Each retrieval result should preserve, when available:
+Write only after retrieval results have been compressed into a Canon Context Pack.
 
-- `source_id` / `reference_id`
-- `file_path` / `chapter_id` / `scene_id`
-- `entities`
-- `relationships`
-- `chunks`
-- confidence or relevance score
+### Query Mode Selection
 
-### Step 4: Build the Canon Context Pack
+| Task | Recommended mode | Purpose |
+|---|---|---|
+| Concrete character, object, place, faction, ability | `local` / `localcontext` | Entity facts and direct relationships |
+| Arc, theme, faction map, foreshadowing network | `global` / `globalcontext` | High-level narrative structure |
+| Character detail plus broader arc context | `hybrid` / `hybridcontext` | Combined local and global evidence |
+| Knowledge graph plus source chunks | `mix` / `mixcontext` | Default before continuation work |
+| Adjacent prose, voice, rhythm, recent scene style | `naive` / `naivecontext` | Text-similarity retrieval |
+| No knowledge base | `bypass` | Use only if the user explicitly disables retrieval |
 
-Compress retrieval results into a `Canon Context Pack`. Use `skills/en-US/prompts/03_context_pack_builder.md`.
+Prefer context-only retrieval:
 
-The pack must distinguish:
+- Open WebUI style: `/mixcontext`, `/localcontext`, `/globalcontext`, `/hybridcontext`, `/naivecontext`.
+- LightRAG Core: `QueryParam(mode="mix", only_need_context=True)`.
+- HTTP adapters: return normalized entities, relationships, chunks, references, scores, and raw context.
 
-- `confirmed_facts`: supported by canon evidence
-- `inferred_facts`: inferred from evidence but not stated directly
-- `uncertain_facts`: conflicting or insufficient evidence
-- `hard_constraints`: must never be violated
-- `soft_constraints`: should be followed when possible
-- `open_threads`: unresolved plot or foreshadowing threads
-- `style_pack`: prose and voice constraints
+### Required Retrieval Coverage
 
-### Step 5: Generate outline first
+Before formal continuation, retrieve enough evidence for these groups:
 
-Use `skills/en-US/prompts/04_outline_writer.md`.
+1. `adjacent_plot`: previous ending, current timeline, immediate hook.
+2. `character_states`: physical state, emotional state, goals, relationships, resources, knowledge boundaries.
+3. `location_world_rules`: current location, organization rules, powers, taboos, travel constraints.
+4. `active_threads`: main arcs, side arcs, unresolved clues, foreshadowing state.
+5. `style_samples`: 2-5 recent or similar scenes for POV, narration distance, dialogue rhythm, description density.
+6. `negative_constraints`: what cannot appear, cannot be known, cannot be solved, cannot be retconned.
 
-Each scene in the outline must contain:
+If retrieval is noisy, split queries by entity, location, thread, and style. If retrieval is incomplete, record `context_gaps` and run targeted follow-up queries before writing.
 
-- `scene_goal`
-- conflict
-- information gain
-- character-state change
-- foreshadowing move
-- canon risk
-- forbidden moves
+## Standard Workflow
 
-### Step 6: Audit the outline
+### 1. Parse the Brief
 
-Use `skills/en-US/prompts/05_outline_auditor.md`.
+Use `skills/en-US/prompts/01_brief_parser.md`. Produce a `brief` artifact and validate it against `skills/en-US/schemas/brief.schema.yaml`.
 
-If there is any high-severity issue, revise the outline before writing prose.
+Prefer reasonable defaults. For prose requests, still create an internal outline before drafting unless the user explicitly forbids planning.
 
-### Step 7: Write one scene at a time
+### 2. Plan Retrieval
 
-Use `skills/en-US/prompts/06_scene_writer.md`.
+Use `skills/en-US/prompts/02_retrieval_planner.md`. Produce `retrieval_plan` with specific queries, modes, required evidence, token budgets, and stop conditions. Validate against `skills/en-US/schemas/retrieval_plan.schema.yaml`.
 
-Default to one scene per generation. Do not generate the full chapter unless the user explicitly asks for it.
+Every query should include continuation position, key characters, locations, plot objective, forbidden reveals, knowledge boundaries, and evidence type.
+
+### 3. Retrieve From LightRAG
+
+Use the project's adapter. If there is no adapter, read `skills/en-US/examples/lightrag_adapter_contract.md` and ask for the available interface or use user-supplied retrieval text.
+
+Normalize each result:
+
+```yaml
+retrieval_result:
+  query_id: "R01_adjacent_plot"
+  mode: "mix"
+  query: "..."
+  raw_context: "..."
+  entities: []
+  relationships: []
+  chunks: []
+  references: []
+  metadata:
+    scores: []
+    warnings: []
+```
+
+Preserve source references. Do not quote long passages unless the user asks for evidence.
+
+### 4. Build the Canon Context Pack
+
+Use `skills/en-US/prompts/03_context_pack_builder.md`. Validate against `skills/en-US/schemas/context_pack.schema.yaml`.
+
+The pack is the contract for all later writing. Keep it dense. Include:
+
+- retrieval coverage and gaps;
+- timeline and current scene boundary;
+- confirmed facts, inferred facts, uncertain facts;
+- character states and knowledge boundaries;
+- hard and soft constraints;
+- active threads and allowed movement;
+- style pack and taboo style moves;
+- source index for later audits.
+
+Block when high-impact gaps remain.
+
+### 5. Write and Audit the Outline
+
+Use `skills/en-US/prompts/04_outline_writer.md`, then `skills/en-US/prompts/05_outline_auditor.md`. Validate outline shape against `skills/en-US/schemas/outline.schema.yaml` and audit shape against `skills/en-US/schemas/audit.schema.yaml`.
+
+The outline must be scene-based. Each scene needs:
+
+- scene goal;
+- external and internal conflict;
+- one main information gain;
+- character and relationship state movement;
+- foreshadowing move;
+- canon risk;
+- forbidden moves;
+- exit hook.
+
+If the outline audit has any high-severity issue, revise the outline before prose.
+
+### 6. Write One Scene
+
+Use `skills/en-US/prompts/06_scene_writer.md`. Write only the requested `scene_id`.
 
 The scene must:
 
-- write only the target scene;
-- avoid later-scene spoilers;
-- stay within the approved outline;
-- avoid unsupported high-risk canon;
-- respect character knowledge boundaries;
-- preserve confirmed facts.
+- obey hard constraints;
+- preserve knowledge boundaries;
+- avoid high-risk unsupported facts;
+- follow the approved outline;
+- avoid spoilers for later scenes;
+- match the `style_pack`;
+- end on the approved exit hook.
 
-### Step 8: Audit the scene draft
+If a needed fact is unavailable, use `[NEEDS_CANON: ...]` rather than filling it in.
 
-Use `skills/en-US/prompts/07_scene_auditor.md`.
+### 7. Audit and Revise the Scene
 
-Check for:
+Use `skills/en-US/prompts/07_scene_auditor.md`. If status is `needs_revision`, use `skills/en-US/prompts/08_revision.md`.
 
-- canon conflicts;
-- timeline conflicts;
-- character knowledge violations;
-- character voice drift;
-- world-rule violations;
-- premature foreshadowing reveals;
-- new facts that require later ingestion.
+Revision is targeted:
 
-### Step 9: Perform targeted revision
+- fix high and medium issues by default;
+- leave valid prose intact;
+- do not change approved plot structure;
+- resolve knowledge-boundary issues with suspicion, partial observation, or ambiguity instead of direct knowledge.
 
-Use `skills/en-US/prompts/08_revision.md`.
+Repeat audit after revision when the changes affect canon, timeline, or character knowledge.
 
-Fix audit issues without rewriting already-valid sections.
+### 8. Extract Delta Cards After Approval
 
-### Step 10: Extract delta cards
+Use `skills/en-US/prompts/09_delta_extractor.md` only after the user approves prose. Validate against `skills/en-US/schemas/delta_package.schema.yaml`.
 
-After user approval, use `skills/en-US/prompts/09_delta_extractor.md` to extract:
+Delta cards are not automatically canon. Mark:
 
-- scene card
-- character-state delta
-- relationship delta
-- location delta
-- object delta
-- arc delta
-- new constraints
+```yaml
+canon_status: "pending_human_approval"
+```
 
-These cards should enter a human-approval queue before they are written back into LightRAG.
+Extract only explicit changes from approved prose. Do not treat dreams, lies, metaphors, rumors, or misunderstandings as confirmed facts unless the text confirms them.
 
----
+## Output Protocol
 
-## 4. Output protocol
+For planning and audit steps, output structured YAML unless the user asks for another format.
 
-### 4.1 Before prose generation
-
-Before writing prose, output a compact plan:
+Before prose, provide a compact plan:
 
 ```yaml
 continuation_plan:
@@ -294,207 +260,65 @@ continuation_plan:
   retrieval_status: "completed"
   canon_risks:
     - "Shen Heng cannot appear directly."
-    - "Whether the teacher is involved with the Inner Court is still unconfirmed."
+    - "The teacher's involvement with the Inner Court is unconfirmed."
   next_action: "Generate chapter outline."
 ```
 
-### 4.2 Prose output
+For prose, output prose only. A short note is allowed only for a blocking canon issue.
 
-Prose output should contain prose only. If a warning is absolutely necessary, place a very short `Note` before the prose.
-
-```text
-[Chapter 48 · Scene One]
-
-Prose...
-```
-
-### 4.3 Audit output
-
-Audits must be structured:
-
-```yaml
-audit_report:
-  status: "pass | needs_revision | blocked"
-  issues:
-    - severity: "high"
-      type: "timeline_conflict"
-      quote: "problematic sentence"
-      problem: "why it conflicts"
-      evidence: "evidence from Canon Context Pack"
-      fix_strategy: "how to fix it"
-```
-
-### 4.4 Delta output
-
-```yaml
-delta_package:
-  canon_status: "pending_human_approval"
-  scene_cards: []
-  entity_deltas: []
-  arc_deltas: []
-  new_constraints: []
-```
-
----
-
-## 5. Quality red lines
-
-Pause writing and switch to audit or clarification when any of the following occurs:
-
-- retrieval cannot find nearby target-chapter context;
-- retrieval results conflict on a main-plot or character-state matter;
-- the user asks to kill, resurrect, or betray a key character without canon support;
-- the continuation requires revealing a main mystery but the truth is not in LightRAG;
-- the current scene requires a character to use an ability whose rules are unclear;
-- generated text introduces a major fact that cannot be safely written back.
-
----
-
-## 6. Default parameters
-
-```yaml
-retrieval_defaults:
-  primary_mode: "mix"
-  entity_mode: "local"
-  arc_mode: "global"
-  style_mode: "naive"
-  only_context: true
-  include_references: true
-  top_k: 20
-  chunk_top_k: 10
-  max_total_tokens: 12000
-
-writing_defaults:
-  language: "en-US"
-  unit: "scene"
-  scene_length_words: [800, 1600]
-  chapter_scene_count: [3, 6]
-  preserve_style: true
-  allow_low_risk_details: true
-  allow_high_risk_facts_without_evidence: false
-
-revision_defaults:
-  fix_high: true
-  fix_medium: true
-  fix_low: false
-  rewrite_scope: "minimal"
-```
-
----
-
-## 7. LightRAG adapter contract
-
-When using LightRAG Core:
-
-```python
-from lightrag import QueryParam
-
-context = rag.query(
-    query,
-    param=QueryParam(
-        mode="mix",
-        only_need_context=True,
-        top_k=20,
-        chunk_top_k=10,
-        max_total_tokens=12000,
-    ),
-)
-```
-
-When using LightRAG Server or Ollama-compatible chat:
-
-```text
-/mixcontext query text
-/localcontext query text
-/globalcontext query text
-```
-
-When using HTTP, wrap the endpoint behind one project-level function so the writing model does not depend on endpoint details:
-
-```python
-def retrieve_context(query, mode="mix", only_context=True, **kwargs):
-    ...
-```
-
-Normalize results to:
-
-```yaml
-retrieval_result:
-  query_id: "R01"
-  mode: "mix"
-  query: "..."
-  entities: []
-  relationships: []
-  chunks: []
-  references: []
-  raw_context: "..."
-```
-
----
-
-## 8. Failure handling
-
-### 8.1 Insufficient retrieval
-
-Do not force prose. Output:
+For blockers, output:
 
 ```yaml
 blocked:
   reason: "Missing Chapter 47 ending and current character states."
-  needed_queries:
-    - "Chapter 47 ending Lin Zhao Shen Heng Gray Tower current state"
-  safe_next_step: "Add recent chapters, or permit a limited non-canon draft."
+  impact: "Cannot safely determine the scene entry state."
+  needed_evidence:
+    - "Chapter 47 ending"
+    - "Lin Zhao and Shen Heng current states"
+  safe_next_step: "Provide recent chapters, run the listed retrieval queries, or permit a non-canon exploratory draft."
 ```
 
-### 8.2 Canon conflict
-
-Explain the conflict and propose alternatives:
+For canon conflicts, output:
 
 ```yaml
 canon_conflict:
   user_request: "Make Shen Heng appear publicly in this chapter."
-  conflict: "Canon shows Shen Heng is missing, and this volume's suspense depends on his disappearance."
+  conflict: "Retrieved canon shows Shen Heng is missing, and this volume's suspense depends on that absence."
+  source_refs: []
   alternatives:
-    - "Let Lin Zhao discover an old item left by Shen Heng."
-    - "Let a figure resembling Shen Heng appear without confirming the identity."
+    - "Let Lin Zhao find an old item left by Shen Heng."
+    - "Show a figure resembling Shen Heng without confirming identity."
 ```
 
-### 8.3 Style drift
+## Quality Gates
 
-Retrieve fresh style samples with `naivecontext` from recent similar scenes, rebuild the `style_pack`, then revise.
+Pause and switch to retrieval, audit, or clarification when:
 
----
+- target-chapter context cannot be found;
+- retrieval conflicts on a main plot, timeline, or character-state issue;
+- a character would know information they have not learned;
+- a requested event kills, resurrects, betrays, or permanently changes a key character without evidence;
+- a main mystery payoff is required but not present in canon;
+- ability, organization, travel, or world-rule mechanics are unclear;
+- generated prose introduces a high-risk fact that cannot be safely written back.
 
-## 9. Human approval points
+## Minimum Checklist
 
-Recommend user approval for:
-
-- chapter outline;
-- high-risk new setting details;
-- major character-state changes;
-- main-arc foreshadowing payoff;
-- prose before it enters canon;
-- delta cards before ingestion.
-
-When the user explicitly asks for a one-pass draft, skip intermediate approval and mark the result as `draft`, not canon.
-
----
-
-## 10. Minimum execution checklist
-
-Every continuation should complete at least:
+For a standard continuation, complete:
 
 ```text
-[ ] Parse user brief
-[ ] Retrieve adjacent plot from LightRAG
-[ ] Retrieve character states from LightRAG
-[ ] Retrieve world rules and locations from LightRAG
-[ ] Retrieve arcs, foreshadowing, and forbidden reveals from LightRAG
+[ ] Parse brief
+[ ] Plan retrieval
+[ ] Retrieve adjacent plot
+[ ] Retrieve character states
+[ ] Retrieve location and world rules
+[ ] Retrieve arcs, foreshadowing, and forbidden reveals
+[ ] Retrieve style samples
 [ ] Build Canon Context Pack
 [ ] Generate outline
 [ ] Audit outline
-[ ] Write scene by scene
-[ ] Audit scene draft
-[ ] Revise scene draft
-[ ] Extract delta package
+[ ] Write one scene
+[ ] Audit scene
+[ ] Revise scene if needed
+[ ] Extract delta package after user approval
 ```

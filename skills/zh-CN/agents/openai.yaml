@@ -1,0 +1,4 @@
+interface:
+  display_name: "LightRAG 小说续写"
+  short_description: "基于 LightRAG 正史证据的长篇小说续写工作流"
+  default_prompt: "Use $lightrag-novel-continuation 基于 LightRAG 正史上下文续写下一场景，并保持人物、时间线和伏笔一致。"

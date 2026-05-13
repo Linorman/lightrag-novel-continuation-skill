@@ -1,3 +1,11 @@
+workflow_defaults:
+  workflow_mode: compact
+  canon_mode: canon_preserving
+  output_unit: scene
+  require_outline_before_prose: true
+  require_audit_before_revision: true
+  require_user_approval_before_delta: true
+
 retrieval_defaults:
   primary_mode: mix
   entity_mode: local
@@ -8,6 +16,13 @@ retrieval_defaults:
   top_k: 20
   chunk_top_k: 10
   max_total_tokens: 12000
+  required_coverage:
+    - adjacent_plot
+    - character_states
+    - location_world_rules
+    - active_threads
+    - style_samples
+    - negative_constraints
 
 writing_defaults:
   language: en-US
@@ -21,9 +36,14 @@ writing_defaults:
   preserve_style: true
   allow_low_risk_details: true
   allow_high_risk_facts_without_evidence: false
+  needs_canon_marker: "[NEEDS_CANON: ...]"
 
 revision_defaults:
   fix_high: true
   fix_medium: true
   fix_low: false
   rewrite_scope: minimal
+
+delta_defaults:
+  canon_status: pending_human_approval
+  approved_for_ingestion: false
