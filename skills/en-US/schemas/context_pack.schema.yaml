@@ -1,0 +1,14 @@
+canon_context_pack:
+  target: map
+  retrieval_coverage: map
+  current_timeline: list
+  confirmed_facts: list
+  inferred_facts: list
+  uncertain_facts: list
+  character_states: map
+  world_rules: list
+  active_threads: list
+  hard_constraints: list
+  soft_constraints: list
+  style_pack: map
+  context_gaps: list

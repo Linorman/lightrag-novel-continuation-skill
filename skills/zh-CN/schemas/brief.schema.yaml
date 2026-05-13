@@ -1,0 +1,29 @@
+brief:
+  task_type: string
+  target:
+    series: string|null
+    volume: string|null
+    chapter: string|null
+    scene: string|null
+    position_after: string|null
+    output_unit: string
+    target_length_cn_chars: int|null
+  narrative_intent:
+    pov: string|null
+    tone: list
+    chapter_goal: string|null
+    scene_goal: string|null
+    must_include: list
+    must_avoid: list
+    desired_emotional_arc: string|null
+  canon_requirements:
+    required_characters: list
+    optional_characters: list
+    forbidden_characters: list
+    locations: list
+    active_threads: list
+    forbidden_reveals: list
+    knowledge_boundaries: list
+  risk_level: string
+  missing_information: list
+  assumptions: list

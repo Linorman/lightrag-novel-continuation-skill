@@ -1,0 +1,10 @@
+delta_package:
+  canon_status: string
+  source: map
+  scene_card: map
+  confirmed_new_facts: list
+  character_state_deltas: map
+  relationship_deltas: list
+  arc_deltas: list
+  new_constraints: list
+  suggested_lightrag_documents: list

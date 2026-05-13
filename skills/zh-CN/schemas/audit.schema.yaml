@@ -1,0 +1,10 @@
+audit_report:
+  status: string
+  issues:
+    - severity: string
+      type: string
+      scene_id: string|null
+      quote: string|null
+      problem: string
+      evidence: string|null
+      fix_strategy: string

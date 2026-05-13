@@ -1,0 +1,25 @@
+chapter_outline:
+  canon_status: string
+  title_placeholder: string|null
+  chapter_goal: string
+  emotional_arc: string
+  scene_count: int
+  scenes:
+    - scene_id: string
+      title_placeholder: string|null
+      pov: string|null
+      time: string|null
+      location: string|null
+      scene_goal: string
+      external_conflict: string
+      internal_conflict: string
+      key_actions: list
+      information_gain: list
+      character_state_change: map
+      relationship_change: list
+      foreshadowing_move: map
+      canon_risk: map
+      forbidden_moves: list
+      exit_hook: string
+  unresolved_after_chapter: list
+  delta_candidates: list

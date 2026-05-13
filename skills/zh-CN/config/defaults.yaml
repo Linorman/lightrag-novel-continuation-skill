@@ -1,0 +1,29 @@
+retrieval_defaults:
+  primary_mode: mix
+  entity_mode: local
+  arc_mode: global
+  style_mode: naive
+  only_context: true
+  include_references: true
+  top_k: 20
+  chunk_top_k: 10
+  max_total_tokens: 12000
+
+writing_defaults:
+  language: zh-CN
+  output_unit: scene
+  scene_length_cn_chars:
+    min: 1200
+    max: 2500
+  chapter_scene_count:
+    min: 3
+    max: 6
+  preserve_style: true
+  allow_low_risk_details: true
+  allow_high_risk_facts_without_evidence: false
+
+revision_defaults:
+  fix_high: true
+  fix_medium: true
+  fix_low: false
+  rewrite_scope: minimal
