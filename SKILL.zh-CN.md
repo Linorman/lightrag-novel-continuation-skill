@@ -41,6 +41,7 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 - `scripts/retrieve_context_pack.py`：合并 brief、manifest、canon cards、Style Profile 和归一化检索结果，生成 Canon Context Pack。
 - `scripts/audit_draft_claims.py`：在模型 Claim Audit 前或同时，确定性检查高风险事实主张和创作预算越界。
 - `scripts/audit_style.py`：在模型 Style Audit 前或同时，确定性检查禁用词、POV 和类型文腔漂移。
+- `scripts/merge_scenes.py`：把已通过审校的分场景最终正文合并为完整章节/文章正文。
 - `scripts/lightrag_adapter.py`：归一化 LightRAG Core、HTTP 或复制的 `/mixcontext` 结果。
 
 ## 工作模式
@@ -70,13 +71,14 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 8. 使用 `skills/zh-CN/prompts/07_scene_writer.md` 只写指定场景。
 9. 运行 `scripts/audit_draft_claims.py`、`skills/zh-CN/prompts/08_claim_auditor.md`、`skills/zh-CN/prompts/09_continuity_auditor.md`、`scripts/audit_style.py`、`skills/zh-CN/prompts/10_style_auditor.md`。
 10. 使用 `skills/zh-CN/prompts/11_revision.md` 做定向修订，修订后重跑受影响审校。
-11. 只有用户确认正文后，才使用 `skills/zh-CN/prompts/12_delta_extractor.md`，并按 `skills/zh-CN/schemas/delta_package.schema.yaml` 检查。
+11. 每个已批准场景都保存为独立 final scene 文件，然后运行 `scripts/merge_scenes.py` 生成总体章节/文章正文，例如 `chapter_048_final.md`。
+12. 只有用户确认正文后，才使用 `skills/zh-CN/prompts/12_delta_extractor.md`，并按 `skills/zh-CN/schemas/delta_package.schema.yaml` 检查。
 
 ## 检索与输出
 
 HTTP adapter 应发送 `only_need_context: true` 和 `include_chunk_content: true`。LightRAG 未返回 chunks 且 canon cards 不能替代证据时，阻塞写作或继续定向检索。
 
-正文只输出正文；规划和审校默认输出结构化 YAML。Delta cards 必须保持 `canon_status: pending_human_approval`，未经人工确认不得写回 LightRAG。
+正文只输出正文；规划和审校默认输出结构化 YAML。多场景任务必须同时交付分场景最终正文和由 `scripts/merge_scenes.py` 生成的总体正文。Delta cards 必须保持 `canon_status: pending_human_approval`，未经人工确认不得写回 LightRAG。
 
 ## 最小清单
 
@@ -97,5 +99,7 @@ HTTP adapter 应发送 `only_need_context: true` 和 `include_chunk_content: tru
 [ ] 运行 Style Audit
 [ ] 定向修订问题
 [ ] 重跑受影响审校
+[ ] 保存分场景最终正文
+[ ] 用 merge_scenes.py 合并为总体正文
 [ ] 用户确认后才提取 delta package
 ```

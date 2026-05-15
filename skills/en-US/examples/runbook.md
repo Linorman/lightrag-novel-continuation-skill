@@ -34,8 +34,10 @@ Continue Chapter 48 after the ending of Chapter 47. Lin Zhao follows the tunnel 
 18. Run Continuity Audit with `prompts/09_continuity_auditor.md`.
 19. Run deterministic style pre-audit with `scripts/audit_style.py`, then run Style Audit with `prompts/10_style_auditor.md`.
 20. Revise S01 with `prompts/11_revision.md` if needed, then rerun affected audits.
-21. After user approval, extract writeback cards with `prompts/12_delta_extractor.md`.
-22. Keep the delta package in a human approval queue before LightRAG ingestion.
+21. Repeat the contract/write/audit/revise loop for each requested scene and save `scene_<id>_final.md`.
+22. Merge all final scene files with `scripts/merge_scenes.py`, producing `chapter_48_final.md` or another total manuscript file.
+23. After user approval, extract writeback cards with `prompts/12_delta_extractor.md`.
+24. Keep the delta package in a human approval queue before LightRAG ingestion.
 
 ## Expected artifacts
 
@@ -51,6 +53,8 @@ Continue Chapter 48 after the ending of Chapter 47. Lin Zhao follows the tunnel 
 - `continuity_audit.yaml`
 - `style_audit.yaml`
 - `scene_S01_final.md`
+- `scene_S02_final.md`
+- `chapter_48_final.md`
 - `delta_package.yaml`
 
 ## Blocker examples

@@ -41,6 +41,7 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 - `scripts/retrieve_context_pack.py`：合并 brief、manifest、canon cards、Style Profile 和归一化检索结果，生成 Canon Context Pack。
 - `scripts/audit_draft_claims.py`：在模型 Claim Audit 前或同时，确定性检查高风险事实主张和创作预算越界。
 - `scripts/audit_style.py`：在模型 Style Audit 前或同时，确定性检查禁用词、POV 和类型文腔漂移。
+- `scripts/merge_scenes.py`：把已通过审校的分场景最终正文合并为完整章节/文章正文。
 - `scripts/lightrag_adapter.py`：归一化 LightRAG Core、HTTP 或复制的 `/mixcontext` 结果。
 
 ## 工作模式
@@ -177,13 +178,17 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 
 使用 `prompts/11_revision.md`。先修事实和连续性，再修文风。修订改变事实时重跑 Claim Audit；改变状态推进时重跑 Continuity Audit；改变叙事声音时重跑 Style Audit。
 
-### 11. 用户确认后提取 Delta Cards
+### 11. 合并最终场景
+
+每个已批准场景都保存为独立的 `scene_<id>_final.md`。多场景输出在受影响审校通过后，运行 `scripts/merge_scenes.py` 生成总体章节/文章正文，例如 `chapter_048_final.md`。交付时同时给出分场景正文和合并后的总体正文。
+
+### 12. 用户确认后提取 Delta Cards
 
 只有用户确认正文后，才使用 `prompts/12_delta_extractor.md`。按 `schemas/delta_package.schema.yaml` 检查。Delta cards 在人工确认前必须保持 `canon_status: pending_human_approval`。
 
 ## 输出协议
 
-规划和审校步骤默认输出结构化 YAML，除非用户要求其他格式。正文只输出正文。只有遇到阻塞性正史问题时，才允许极短说明。
+规划和审校步骤默认输出结构化 YAML，除非用户要求其他格式。正文只输出正文。多场景任务必须同时交付分场景最终正文和由 `scripts/merge_scenes.py` 生成的总体正文。只有遇到阻塞性正史问题时，才允许极短说明。
 
 阻塞时输出：
 
@@ -224,5 +229,7 @@ canon_conflict:
 [ ] 运行 Style Audit
 [ ] 定向修订问题
 [ ] 重跑受影响审校
+[ ] 保存分场景最终正文
+[ ] 用 merge_scenes.py 合并为总体正文
 [ ] 用户确认后才提取 delta package
 ```

@@ -34,8 +34,10 @@
 18. 用 `prompts/09_continuity_auditor.md` 运行 Continuity Audit。
 19. 先用 `scripts/audit_style.py` 做确定性文风预审，再用 `prompts/10_style_auditor.md` 运行 Style Audit。
 20. 必要时用 `prompts/11_revision.md` 修订 S01，然后重跑受影响审校。
-21. 用户确认后，用 `prompts/12_delta_extractor.md` 提取回写卡片。
-22. delta package 进入人工确认队列后，再考虑 LightRAG 入库。
+21. 对每个请求的场景重复契约、写作、审校、修订循环，并保存 `scene_<id>_final.md`。
+22. 用 `scripts/merge_scenes.py` 合并所有 final scene 文件，生成 `chapter_48_final.md` 或其他总体正文文件。
+23. 用户确认后，用 `prompts/12_delta_extractor.md` 提取回写卡片。
+24. delta package 进入人工确认队列后，再考虑 LightRAG 入库。
 
 ## 预期产物
 
@@ -51,6 +53,8 @@
 - `continuity_audit.yaml`
 - `style_audit.yaml`
 - `scene_S01_final.md`
+- `scene_S02_final.md`
+- `chapter_48_final.md`
 - `delta_package.yaml`
 
 ## 阻塞示例

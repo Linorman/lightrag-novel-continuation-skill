@@ -58,6 +58,8 @@
 - `continuity_audit.yaml`
 - `style_audit.yaml`
 - `scene_S01_final.md`
+- `scene_S02_final.md`
+- `chapter_final.md`
 - `delta_package.yaml`
 
 `skills/*/schemas/` 中的 schema 描述了结构化产物的预期形状。
@@ -74,6 +76,7 @@
 - `retrieve_context_pack.py`：合并 manifest、cards、style profile 和检索结果，生成 Canon Context Pack。
 - `audit_draft_claims.py`：标记无证据高风险事实和创作预算越界。
 - `audit_style.py`：标记禁用词、POV 和类型文腔漂移。
+- `merge_scenes.py`：把通过审校的分场景最终正文合并为一个完整章节/文章正文。
 - `lightrag_adapter.py`：归一化 LightRAG Core、HTTP 和复制的 chat-context 结果。
 
 从已安装的 Skill 包中导入 adapter，并按环境选择后端：

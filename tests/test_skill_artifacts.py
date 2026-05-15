@@ -35,6 +35,7 @@ TOOL_SCRIPTS = [
     "retrieve_context_pack.py",
     "audit_draft_claims.py",
     "audit_style.py",
+    "merge_scenes.py",
 ]
 
 

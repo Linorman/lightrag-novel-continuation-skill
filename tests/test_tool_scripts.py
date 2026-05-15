@@ -8,6 +8,7 @@ from scripts.audit_draft_claims import audit_claims  # noqa: E402
 from scripts.audit_style import audit_style  # noqa: E402
 from scripts.build_canon_cards import build_canon_cards  # noqa: E402
 from scripts.build_style_profiles import build_style_profile  # noqa: E402
+from scripts.merge_scenes import merge_scene_files  # noqa: E402
 from scripts.novel_tool_utils import load_data  # noqa: E402
 from scripts.retrieve_context_pack import build_context_pack  # noqa: E402
 from scripts.split_novel import split_novel_file  # noqa: E402
@@ -20,6 +21,7 @@ REQUIRED_TOOL_SCRIPTS = [
     "retrieve_context_pack.py",
     "audit_draft_claims.py",
     "audit_style.py",
+    "merge_scenes.py",
 ]
 
 
@@ -211,6 +213,28 @@ def test_audit_style_flags_taboo_genre_voice_without_fact_rewrite():
     assert "不改变事实" in audit["style_audit"]["deviations"][0]["fix_strategy"] or "preserve" in audit[
         "style_audit"
     ]["deviations"][0]["fix_strategy"]
+
+
+def test_merge_scenes_outputs_single_article_in_scene_order(tmp_path):
+    scene_two = tmp_path / "scene_S02_final.md"
+    scene_one = tmp_path / "scene_S01_final.md"
+    scene_one.write_text("林照推开门。\n\n他停住脚步。\n", encoding="utf-8")
+    scene_two.write_text("# S02\n\n灰塔深处传来水声。\n", encoding="utf-8")
+
+    result = merge_scene_files(
+        [scene_two, scene_one],
+        tmp_path / "chapter_merged.md",
+        title="第48章",
+        include_scene_headings=True,
+    )
+
+    merged = (tmp_path / "chapter_merged.md").read_text(encoding="utf-8")
+    assert result["scene_count"] == 2
+    assert result["output_path"].endswith("chapter_merged.md")
+    assert merged.index("林照推开门") < merged.index("灰塔深处")
+    assert merged.startswith("# 第48章")
+    assert "## S01" in merged
+    assert "## S02" in merged
 
 
 def _write_sample_novel(tmp_path: Path) -> Path:

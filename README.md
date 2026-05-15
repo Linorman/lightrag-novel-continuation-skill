@@ -58,6 +58,8 @@ Avoid installing both language folders under the same skill registry at the same
 - `continuity_audit.yaml`
 - `style_audit.yaml`
 - `scene_S01_final.md`
+- `scene_S02_final.md`
+- `chapter_final.md`
 - `delta_package.yaml`
 
 The schemas in `skills/*/schemas/` describe the expected shape of the structured artifacts.
@@ -74,6 +76,7 @@ Use these tools to prepare and gate the workflow:
 - `retrieve_context_pack.py`: merge manifest, cards, style profile, and retrieval results into a Canon Context Pack.
 - `audit_draft_claims.py`: flag unsupported high-risk claims and creative-budget violations.
 - `audit_style.py`: flag taboo phrase, POV, and genre-voice drift.
+- `merge_scenes.py`: merge approved per-scene final prose files into one chapter/article manuscript.
 - `lightrag_adapter.py`: normalize LightRAG Core, HTTP, and copied chat-context results.
 
 Import the adapter from the installed skill package and call the backend that matches your environment:
