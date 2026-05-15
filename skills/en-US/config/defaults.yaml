@@ -5,6 +5,17 @@ workflow_defaults:
   require_outline_before_prose: true
   require_audit_before_revision: true
   require_user_approval_before_delta: true
+  require_evidence_ledger: true
+  require_scene_evidence_dependencies: true
+  require_creative_budget: true
+  require_style_fingerprint: true
+  require_style_profile: true
+  require_scene_contract: true
+  require_contract_audit: true
+  require_claim_audit: true
+  require_continuity_audit: true
+  require_style_audit: true
+  max_unresolved_high_impact_gaps: 0
 
 retrieval_defaults:
   primary_mode: mix
@@ -12,6 +23,7 @@ retrieval_defaults:
   arc_mode: global
   style_mode: naive
   only_context: true
+  include_chunk_content: true
   include_references: true
   top_k: 20
   chunk_top_k: 10
@@ -27,6 +39,7 @@ retrieval_defaults:
 writing_defaults:
   language: en-US
   output_unit: scene
+  require_approved_scene_contract: true
   scene_length_words:
     min: 800
     max: 1600
@@ -43,6 +56,8 @@ revision_defaults:
   fix_medium: true
   fix_low: false
   rewrite_scope: minimal
+  rerun_claim_audit_after_fact_changes: true
+  separate_fact_and_style_revision: true
 
 delta_defaults:
   canon_status: pending_human_approval

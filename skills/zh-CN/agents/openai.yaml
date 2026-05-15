@@ -2,3 +2,14 @@ interface:
   display_name: "LightRAG 小说续写"
   short_description: "基于 LightRAG 正史证据的长篇小说续写工作流"
   default_prompt: "Use $lightrag-novel-continuation 基于 LightRAG 正史上下文续写下一场景，并保持人物、时间线和伏笔一致。"
+reliability_defaults:
+  require_evidence_ledger: true
+  require_scene_evidence_dependencies: true
+  require_creative_budget: true
+  require_style_fingerprint: true
+  require_style_profile: true
+  require_scene_contract: true
+  require_claim_audit: true
+  require_continuity_audit: true
+  require_style_audit: true
+  max_unresolved_high_impact_gaps: 0

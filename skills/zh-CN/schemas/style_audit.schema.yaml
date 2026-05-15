@@ -1,0 +1,19 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Style Audit"
+type: object
+required: [style_audit]
+properties:
+  style_audit:
+    type: object
+    required: [status, scene_id, profile_refs, matched, deviations, rewrite_scope]
+    properties:
+      status: { enum: [pass, needs_revision, blocked] }
+      scene_id: { type: string }
+      profile_refs: { type: array }
+      matched: { type: array }
+      deviations:
+        type: array
+        items:
+          type: object
+          required: [severity, type, quote, expected, actual, fix_strategy]
+      rewrite_scope: { enum: [none, local, broad] }

@@ -1,0 +1,49 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Scene Contract"
+type: object
+oneOf:
+  - required: [scene_contract]
+  - required: [blocked]
+properties:
+  scene_contract:
+    type: object
+    required:
+      - scene_id
+      - status
+      - entry_state
+      - scene_goal
+      - allowed_information_gain
+      - evidence_dependencies
+      - creative_budget
+      - character_knowledge_boundaries
+      - continuity_constraints
+      - style_targets
+      - forbidden_moves
+      - exit_hook
+    properties:
+      scene_id: { type: string }
+      status: { enum: [ready, needs_more_retrieval, blocked] }
+      entry_state: { type: object }
+      scene_goal: { type: string }
+      allowed_information_gain: { type: array }
+      evidence_dependencies:
+        type: array
+        items:
+          type: object
+          required: [claim_needed, evidence_status, source_refs]
+          properties:
+            claim_needed: { type: string }
+            evidence_status: { enum: [confirmed, inferred, missing] }
+            source_refs: { type: array, items: { type: string } }
+      creative_budget:
+        type: object
+        required: [low_risk_allowed, requires_evidence, forbidden_without_approval]
+      character_knowledge_boundaries: { type: object }
+      continuity_constraints: { type: array }
+      style_targets: { type: array }
+      forbidden_moves: { type: array }
+      exit_hook: { type: string }
+      blockers: { type: array }
+  blocked:
+    type: object
+    required: [reason, safe_next_step]

@@ -7,8 +7,9 @@ Task: extract structured delta cards from user-approved continuation prose for l
 Input:
 - approved_scene_text
 - canon_context_pack
-- approved_chapter_outline
-- optional_scene_audit
+- approved_scene_contract
+- optional_claim_audit
+- optional_continuity_audit
 
 Output YAML:
 
@@ -46,21 +47,9 @@ delta_package:
       emotional_shift: null
       physical_shift: null
       source_refs: []
-  relationship_deltas:
-    - characters: []
-      change: "..."
-      evidence_quote: "..."
-      source_refs: []
-  arc_deltas:
-    - thread_id: null
-      movement: "plant | remind | complicate | partial_payoff | payoff | delay"
-      detail: "..."
-      status_after: "open | progressing | resolved"
-      source_refs: []
-  new_constraints:
-    - constraint: "..."
-      reason: "..."
-      source_refs: []
+  relationship_deltas: []
+  arc_deltas: []
+  new_constraints: []
   ingestion_queue:
     - doc_type: "canon_text | scene_card | entity_card | arc_card | constraint_card"
       title: "..."
@@ -70,9 +59,9 @@ delta_package:
 ```
 
 Rules:
-1. Extract only changes explicitly present in the user-approved prose.
+1. Extract only changes explicitly present in user-approved prose.
 2. Do not treat metaphor, misunderstanding, dreams, visions, rumors, or lies as confirmed fact unless the prose confirms them.
 3. Mark high-risk new facts for human approval before ingestion.
 4. Preserve enough evidence quotes for human review, but keep them short.
-5. Make output easy to convert into files or API payloads.
-6. Do not include facts that merely restate the old Canon Context Pack unless the approved scene changes their status.
+5. Do not include facts that merely restate the old Canon Context Pack unless the approved scene changes their status.
+6. Never write the delta package back to LightRAG automatically.

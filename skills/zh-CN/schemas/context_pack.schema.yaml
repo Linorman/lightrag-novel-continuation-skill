@@ -8,18 +8,38 @@ properties:
     type: object
     required:
       - target
+      - chapter_manifest
+      - canon_cards
+      - style_profile
       - source_index
       - retrieval_coverage
       - confirmed_facts
       - inferred_facts
       - uncertain_facts
+      - evidence_ledger
       - character_states
       - hard_constraints
       - style_pack
       - context_gaps
       - readiness
+      - scene_contract_readiness
     properties:
       target: { type: object }
+      chapter_manifest:
+        type: object
+        required: [novel_id, chapters]
+        properties:
+          novel_id: { type: string }
+          source_text: { type: [string, "null"] }
+          chapters: { type: array }
+      canon_cards:
+        type: array
+        items:
+          type: object
+          required: [chapter_id, source_refs]
+      style_profile:
+        type: object
+        required: [status, scope, source_refs]
       source_index:
         type: array
         items:
@@ -74,6 +94,54 @@ properties:
             impact: { enum: [low, medium, high] }
             needs_user_or_canon_check: { type: boolean }
             source_refs: { type: array, items: { type: string } }
+      evidence_ledger:
+        type: object
+        required: [A_confirmed, B_inferred, C_style, D_forbidden, E_gaps]
+        properties:
+          A_confirmed:
+            type: array
+            items:
+              type: object
+              required: [claim, source_refs]
+              properties:
+                claim: { type: string }
+                source_refs: { type: array, items: { type: string } }
+          B_inferred:
+            type: array
+            items:
+              type: object
+              required: [claim, basis, confidence, source_refs]
+              properties:
+                claim: { type: string }
+                basis: { type: string }
+                confidence: { enum: [low, medium, high] }
+                source_refs: { type: array, items: { type: string } }
+          C_style:
+            type: array
+            items:
+              type: object
+              required: [observation, source_refs]
+              properties:
+                observation: { type: string }
+                source_refs: { type: array, items: { type: string } }
+          D_forbidden:
+            type: array
+            items:
+              type: object
+              required: [forbidden_item, reason]
+              properties:
+                forbidden_item: { type: string }
+                reason: { type: string }
+                source_refs: { type: array, items: { type: string } }
+          E_gaps:
+            type: array
+            items:
+              type: object
+              required: [gap, needed_for, suggested_query]
+              properties:
+                gap: { type: string }
+                needed_for: { enum: [outline, scene, style, delta] }
+                suggested_query: { type: string }
       character_states:
         type: object
         additionalProperties:
@@ -91,6 +159,16 @@ properties:
         type: array
       style_pack:
         type: object
+        properties:
+          style_fingerprint:
+            type: object
+            properties:
+              lexical_register: { type: [string, "null"] }
+              imagery_patterns: { type: array }
+              dialogue_habits: { type: array }
+              pacing_pattern: { type: [string, "null"] }
+              paragraph_shape: { type: [string, "null"] }
+              emotional_temperature: { type: [string, "null"] }
       context_gaps:
         type: array
         items:
@@ -107,3 +185,9 @@ properties:
         properties:
           status: { enum: [ready, needs_more_retrieval, blocked] }
           reason: { type: string }
+      scene_contract_readiness:
+        type: object
+        required: [status, blockers]
+        properties:
+          status: { enum: [ready, needs_more_retrieval, blocked] }
+          blockers: { type: array }

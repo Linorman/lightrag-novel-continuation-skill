@@ -61,7 +61,8 @@ def test_build_http_payload_uses_context_only_defaults():
     assert payload == {
         "query": "query text",
         "mode": "naive",
-        "only_context": True,
+        "only_need_context": True,
+        "include_chunk_content": True,
         "include_references": True,
         "top_k": 7,
         "chunk_top_k": 3,
@@ -122,7 +123,9 @@ def test_retrieve_context_http_normalizes_injected_client_response():
     url, payload, headers = client.calls[0]
     assert url == "https://lightrag.example/query/data"
     assert payload["mode"] == "mix"
-    assert payload["only_context"] is True
+    assert payload["only_need_context"] is True
+    assert payload["include_chunk_content"] is True
+    assert "only_context" not in payload
     assert headers == {"X-API-Key": "secret"}
     assert result["chunks"][0]["source_ref"] == "R01:chunk:1"
 

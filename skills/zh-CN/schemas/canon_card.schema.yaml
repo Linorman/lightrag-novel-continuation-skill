@@ -1,0 +1,46 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Canon Card"
+type: object
+required: [canon_card]
+properties:
+  canon_card:
+    type: object
+    required:
+      - chapter_id
+      - summary
+      - entry_state
+      - exit_state
+      - timeline_position
+      - character_states
+      - active_threads
+      - world_rules
+      - forbidden_reveals
+      - source_refs
+      - canon_status
+    properties:
+      chapter_id: { type: string }
+      summary: { type: string }
+      entry_state: { type: string }
+      exit_state: { type: string }
+      timeline_position: { type: string }
+      character_states:
+        type: object
+        additionalProperties:
+          type: object
+          properties:
+            location: { type: [string, "null"] }
+            physical_state: { type: [string, "null"] }
+            emotional_state: { type: [string, "null"] }
+            goals: { type: array }
+            resources: { type: array }
+            relationships: { type: array }
+            knows: { type: array }
+            does_not_know: { type: array }
+            constraints: { type: array }
+            source_refs: { type: array, items: { type: string } }
+      active_threads: { type: array }
+      world_rules: { type: array }
+      forbidden_reveals: { type: array }
+      uncertain_facts: { type: array }
+      source_refs: { type: array, items: { type: string } }
+      canon_status: { enum: [draft, pending_human_approval, confirmed, blocked] }

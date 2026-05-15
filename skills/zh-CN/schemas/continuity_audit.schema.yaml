@@ -1,0 +1,15 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Continuity Audit"
+type: object
+required: [continuity_audit]
+properties:
+  continuity_audit:
+    type: object
+    required: [status, scene_id, checked_boundaries, issues, exit_state, revision_scope]
+    properties:
+      status: { enum: [pass, needs_revision, blocked] }
+      scene_id: { type: string }
+      checked_boundaries: { type: object }
+      issues: { type: array }
+      exit_state: { type: object }
+      revision_scope: { enum: [none, local, broad, blocked] }

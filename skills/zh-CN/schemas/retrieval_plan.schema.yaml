@@ -68,4 +68,5 @@ properties:
           include_entities: { type: boolean }
           include_relationships: { type: boolean }
           include_chunks: { type: boolean }
+          include_chunk_content: { type: boolean }
           include_references: { type: boolean }

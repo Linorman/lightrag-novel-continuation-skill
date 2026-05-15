@@ -1,0 +1,24 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Chapter Manifest"
+type: object
+required: [novel_id, source_text, chapters]
+properties:
+  novel_id: { type: string }
+  source_text: { type: string }
+  chapters:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required: [chapter_id, title, line_start, line_end, chapter_type]
+      properties:
+        chapter_id: { type: string }
+        volume_id: { type: [string, "null"] }
+        title: { type: string }
+        line_start: { type: integer, minimum: 1 }
+        line_end: { type: integer, minimum: 1 }
+        previous_chapter_id: { type: [string, "null"] }
+        next_chapter_id: { type: [string, "null"] }
+        chapter_type: { enum: [main, prologue, epilogue, side_story, special, extra, unknown] }
+        pov: { type: [string, "null"] }
+        major_characters: { type: array, items: { type: string } }

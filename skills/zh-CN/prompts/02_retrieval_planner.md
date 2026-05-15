@@ -56,6 +56,7 @@ retrieval_plan:
     include_entities: true
     include_relationships: true
     include_chunks: true
+    include_chunk_content: true
     include_references: true
 ```
 
@@ -79,4 +80,5 @@ retrieval_plan:
 2. 询问正史上下文，不要要求正文。
 3. 正史风险高时，优先多个窄查询，而不是一个大而泛的查询。
 4. 把负约束作为一等检索目标。
-5. 不得使用“续写下一章”之类泛查询。
+5. API 支持时请求 chunk content；审校需要证据原文，不只需要实体名。
+6. 不得使用“续写下一章”之类泛查询。

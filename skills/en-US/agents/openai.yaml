@@ -2,3 +2,14 @@ interface:
   display_name: "LightRAG Novel Continuation"
   short_description: "Canon-safe serial fiction continuation"
   default_prompt: "Use $lightrag-novel-continuation to continue the next scene from a LightRAG-backed novel while preserving canon."
+reliability_defaults:
+  require_evidence_ledger: true
+  require_scene_evidence_dependencies: true
+  require_creative_budget: true
+  require_style_fingerprint: true
+  require_style_profile: true
+  require_scene_contract: true
+  require_claim_audit: true
+  require_continuity_audit: true
+  require_style_audit: true
+  max_unresolved_high_impact_gaps: 0

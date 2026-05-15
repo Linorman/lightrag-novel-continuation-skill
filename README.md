@@ -5,13 +5,14 @@ Bilingual Codex skill package for continuing long-form serial fiction with an ex
 The skill treats LightRAG as a **Canon Engine**, not as a fiction writer:
 
 1. Parse the user's request into a structured brief.
-2. Plan canon retrieval across plot, characters, world rules, active threads, style, and negative constraints.
-3. Query LightRAG in context-only mode when possible.
-4. Compress retrieval results into a Canon Context Pack with source references.
-5. Generate and audit an outline.
-6. Write one scene at a time.
-7. Audit and revise each scene.
-8. After user approval, extract delta cards for a human-reviewed LightRAG ingestion queue.
+2. Locate the continuation point and load adjacent chapter text or canon cards.
+3. Build a scene-type-specific Style Profile instead of relying on generic style instructions.
+4. Query LightRAG in context-only mode with chunk content when possible.
+5. Compress manifest/cards/retrieval/style evidence into a Canon Context Pack with source references and hard readiness gates.
+6. Generate and audit a Scene Contract with evidence dependencies and a narrow creative budget.
+7. Write one scene at a time within the approved Scene Contract.
+8. Run separate Claim, Continuity, and Style audits, then revise only targeted issues.
+9. After user approval, extract delta cards for a human-reviewed LightRAG ingestion queue.
 
 ## Repository Layout
 
@@ -48,11 +49,14 @@ Avoid installing both language folders under the same skill registry at the same
 - `brief.yaml`
 - `retrieval_plan.yaml`
 - `retrieval_results/*.yaml`
+- `style_profile.yaml`
 - `canon_context_pack.yaml`
-- `chapter_outline.yaml`
-- `outline_audit.yaml`
+- `scene_contract.yaml`
+- `contract_audit.yaml`
 - `scene_S01_draft.md`
-- `scene_S01_audit.yaml`
+- `claim_audit.yaml`
+- `continuity_audit.yaml`
+- `style_audit.yaml`
 - `scene_S01_final.md`
 - `delta_package.yaml`
 
@@ -60,7 +64,17 @@ The schemas in `skills/*/schemas/` describe the expected shape of the structured
 
 ## Integration
 
-This repository now includes a reusable adapter at `scripts/lightrag_adapter.py`, with identical copies in `skills/en-US/scripts/` and `skills/zh-CN/scripts/` for language-only installs.
+This repository includes deterministic tool scripts in `scripts/`, with identical copies in `skills/en-US/scripts/` and `skills/zh-CN/scripts/` for language-only installs.
+
+Use these tools to prepare and gate the workflow:
+
+- `split_novel.py`: split cleaned source text into a chapter manifest and chapter files.
+- `build_canon_cards.py`: create evidence-safe draft canon cards from split chapters.
+- `build_style_profiles.py`: build scene-type Style Profile artifacts.
+- `retrieve_context_pack.py`: merge manifest, cards, style profile, and retrieval results into a Canon Context Pack.
+- `audit_draft_claims.py`: flag unsupported high-risk claims and creative-budget violations.
+- `audit_style.py`: flag taboo phrase, POV, and genre-voice drift.
+- `lightrag_adapter.py`: normalize LightRAG Core, HTTP, and copied chat-context results.
 
 Import the adapter from the installed skill package and call the backend that matches your environment:
 
@@ -85,7 +99,7 @@ $env:PYTHONUTF8='1'
 python C:\Users\Administrator\.codex\skills\.system\skill-creator\scripts\quick_validate.py .
 python C:\Users\Administrator\.codex\skills\.system\skill-creator\scripts\quick_validate.py .\skills\en-US
 python C:\Users\Administrator\.codex\skills\.system\skill-creator\scripts\quick_validate.py .\skills\zh-CN
-python -m pytest tests\test_lightrag_adapter.py
+python -m pytest
 ```
 
 The schemas are YAML-form JSON Schema documents and can be used by any JSON Schema validator after loading YAML.

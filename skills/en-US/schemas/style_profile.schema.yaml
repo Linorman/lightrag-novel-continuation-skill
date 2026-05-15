@@ -1,0 +1,23 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Style Profile"
+type: object
+required: [style_profile]
+properties:
+  style_profile:
+    type: object
+    required: [profile_id, status, scope, voice, rhythm, diction, dialogue, imagery, humor_and_emotion, taboo_style_moves, source_refs]
+    properties:
+      profile_id: { type: string }
+      status: { enum: [ready, partial, blocked] }
+      scope:
+        type: object
+        required: [source_chapters, scene_type]
+      voice: { type: object }
+      rhythm: { type: object }
+      diction: { type: object }
+      dialogue: { type: object }
+      imagery: { type: object }
+      humor_and_emotion: { type: object }
+      taboo_style_moves: { type: array }
+      source_refs: { type: array, items: { type: string } }
+      gaps: { type: array }

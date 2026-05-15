@@ -109,7 +109,8 @@ async def retrieve_context_http(base_url, api_key, query, mode="mix", query_id=N
     payload = {
         "query": query,
         "mode": mode,
-        "only_context": kwargs.get("only_context", True),
+        "only_need_context": kwargs.get("only_context", True),
+        "include_chunk_content": kwargs.get("include_chunk_content", True),
         "include_references": True,
         "top_k": kwargs.get("top_k", 20),
         "chunk_top_k": kwargs.get("chunk_top_k", 10),
@@ -142,6 +143,7 @@ async def retrieve_context_http(base_url, api_key, query, mode="mix", query_id=N
 
 - 保持检索和写作分离。
 - 在所有产物中保留 `query_id` 和 `source_ref`。
-- 尽可能返回 context-only 结果。
+- 尽可能返回 context-only 结果。HTTP API 应接收 `only_need_context`，本地 wrapper 可继续保留更易读的 `only_context` 参数名。
+- API 支持时请求 `include_chunk_content`，方便后续审校直接看到证据原文。
 - API 错误应转为 blocker，不要回退到编造。
 - 未经人工确认，不得把 delta package 写回 LightRAG。

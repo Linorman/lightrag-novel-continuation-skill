@@ -109,7 +109,8 @@ async def retrieve_context_http(base_url, api_key, query, mode="mix", query_id=N
     payload = {
         "query": query,
         "mode": mode,
-        "only_context": kwargs.get("only_context", True),
+        "only_need_context": kwargs.get("only_context", True),
+        "include_chunk_content": kwargs.get("include_chunk_content", True),
         "include_references": True,
         "top_k": kwargs.get("top_k", 20),
         "chunk_top_k": kwargs.get("chunk_top_k", 10),
@@ -142,6 +143,7 @@ async def retrieve_context_http(base_url, api_key, query, mode="mix", query_id=N
 
 - Keep retrieval and writing separate.
 - Preserve `query_id` and `source_ref` across all artifacts.
-- Return context-only results whenever possible.
+- Return context-only results whenever possible. HTTP APIs should receive `only_need_context`, while local wrapper code may keep the friendlier `only_context` parameter name.
+- Request chunk content for auditability when the API supports `include_chunk_content`.
 - Surface API errors as blockers instead of falling back to invention.
 - Never write approved deltas back to LightRAG without human approval.

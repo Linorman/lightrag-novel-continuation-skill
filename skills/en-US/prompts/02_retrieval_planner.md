@@ -56,6 +56,7 @@ retrieval_plan:
     include_entities: true
     include_relationships: true
     include_chunks: true
+    include_chunk_content: true
     include_references: true
 ```
 
@@ -79,4 +80,5 @@ Query construction rules:
 2. Ask for canon context, not prose.
 3. Prefer several narrow queries over one broad query when canon risk is high.
 4. Include negative constraints as first-class retrieval targets.
-5. Never use vague queries like "continue the next chapter".
+5. Request chunk content whenever the API supports it; audits need the source text, not only entity names.
+6. Never use vague queries like "continue the next chapter".

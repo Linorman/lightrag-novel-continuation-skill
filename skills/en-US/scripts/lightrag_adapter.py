@@ -30,6 +30,7 @@ def build_http_payload(
     query: str,
     mode: str = "mix",
     only_context: bool = True,
+    include_chunk_content: bool = True,
     include_references: bool = True,
     top_k: int | None = 20,
     chunk_top_k: int | None = 10,
@@ -39,7 +40,8 @@ def build_http_payload(
     return {
         "query": query,
         "mode": normalize_mode(mode),
-        "only_context": only_context,
+        "only_need_context": only_context,
+        "include_chunk_content": include_chunk_content,
         "include_references": include_references,
         "top_k": top_k,
         "chunk_top_k": chunk_top_k,
@@ -131,6 +133,7 @@ async def retrieve_context_http(
     top_k: int | None = 20,
     chunk_top_k: int | None = 10,
     max_total_tokens: int | None = 12000,
+    include_chunk_content: bool = True,
     timeout: int = 120,
     client: Any | None = None,
 ) -> dict[str, Any]:
@@ -139,6 +142,7 @@ async def retrieve_context_http(
         query,
         mode=mode,
         only_context=only_context,
+        include_chunk_content=include_chunk_content,
         include_references=True,
         top_k=top_k,
         chunk_top_k=chunk_top_k,

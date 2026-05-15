@@ -1,0 +1,21 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Claim Audit"
+type: object
+required: [claim_audit]
+properties:
+  claim_audit:
+    type: object
+    required: [status, scene_id, claims, unsupported_claims, overconfident_inferences, creative_budget_violations, issues, revision_scope]
+    properties:
+      status: { enum: [pass, needs_revision, blocked] }
+      scene_id: { type: string }
+      claims:
+        type: array
+        items:
+          type: object
+          required: [claim, risk, support_status]
+      unsupported_claims: { type: array }
+      overconfident_inferences: { type: array }
+      creative_budget_violations: { type: array }
+      issues: { type: array }
+      revision_scope: { enum: [none, local, broad, blocked] }

@@ -1,32 +1,47 @@
 ---
 name: lightrag-novel-continuation
-description: Continue, outline, revise, audit, and maintain long-form serial fiction with an existing LightRAG knowledge base. Use for novel or web-novel continuation, chapter and scene planning, canon-safe drafting, continuity audits, style preservation, foreshadowing control, and extracting approved delta cards for later LightRAG ingestion.
+description: Continue, outline, revise, audit, and maintain long-form serial fiction with an existing LightRAG knowledge base. Use for canon-safe novel continuation, chapter or scene planning, Scene Contracts, claim audits, continuity audits, style-profile preservation, foreshadowing control, and approved delta-card extraction.
 ---
 
 # LightRAG Novel Continuation
 
 Use this skill to continue a long-form fiction project from an existing LightRAG knowledge base without damaging canon, timeline, character state, world rules, voice, or foreshadowing.
 
-Treat LightRAG as a Canon Engine. Retrieve evidence first, compress it into a Canon Context Pack, then plan, write, audit, revise, and extract deltas.
+This is a canon-safety workflow, not a direct writing prompt. Treat LightRAG as one evidence layer, and treat the chapter manifest, canon cards, Style Profile, and Scene Contract as hard writing boundaries.
 
 ## Resource Map
 
 Load only the resources needed for the current step.
 
-- `config/defaults.yaml`: default retrieval, writing, and revision parameters.
+- `config/defaults.yaml`: retrieval, writing, audit, and revision defaults.
 - `scripts/lightrag_adapter.py`: reusable Python adapter for LightRAG Core, HTTP APIs, and copied chat/context results.
 - `prompts/01_brief_parser.md`: turn the user request into a structured brief.
 - `prompts/02_retrieval_planner.md`: build a multi-query LightRAG retrieval plan.
-- `prompts/03_context_pack_builder.md`: compress retrieval results into a Canon Context Pack.
-- `prompts/04_outline_writer.md`: produce a canon-aware chapter or scene outline.
-- `prompts/05_outline_auditor.md`: audit an outline before prose writing.
-- `prompts/06_scene_writer.md`: write one approved scene.
-- `prompts/07_scene_auditor.md`: audit one scene draft.
-- `prompts/08_revision.md`: revise only the issues found by audit.
-- `prompts/09_delta_extractor.md`: extract approved writeback cards.
-- `schemas/*.schema.yaml`: validate artifact shape before handing it to the next step.
+- `prompts/03_context_pack_builder.md`: merge manifest, canon cards, Style Profile, retrieval results, and the user brief into a Canon Context Pack.
+- `prompts/04_style_profile_builder.md`: build a scene-type-specific Style Profile from adjacent or similar source samples.
+- `prompts/05_scene_contract_writer.md`: write a bounded Scene Contract.
+- `prompts/06_contract_auditor.md`: audit the Scene Contract before prose.
+- `prompts/07_scene_writer.md`: write one approved scene inside the contract.
+- `prompts/08_claim_auditor.md`: audit factual claims only.
+- `prompts/09_continuity_auditor.md`: audit timeline, state, knowledge, causality, and active-thread continuity.
+- `prompts/10_style_auditor.md`: audit prose against the Style Profile only.
+- `prompts/11_revision.md`: revise only audit-targeted issues without adding new facts.
+- `prompts/12_delta_extractor.md`: extract user-approved delta cards for human-reviewed writeback.
+- `schemas/manifest.schema.yaml`, `schemas/canon_card.schema.yaml`, `schemas/style_profile.schema.yaml`, `schemas/context_pack.schema.yaml`, `schemas/scene_contract.schema.yaml`, `schemas/claim_audit.schema.yaml`, `schemas/continuity_audit.schema.yaml`, `schemas/style_audit.schema.yaml`, `schemas/delta_package.schema.yaml`: validate artifacts before handing them to the next step.
 - `examples/lightrag_adapter_contract.md`: read when no project adapter contract is available.
-- `examples/runbook.md`: read for a concrete end-to-end example.
+- `examples/runbook.md`: read for an end-to-end example.
+
+## Tool Scripts
+
+Prefer the bundled scripts for deterministic preparation and audits before asking the model to infer structure by hand.
+
+- `scripts/split_novel.py`: split cleaned source text into `manifest.yaml` and `chapters/*.md` with stable line refs.
+- `scripts/build_canon_cards.py`: create evidence-safe draft canon card files from split chapters; these are `draft` until human or model extraction confirms facts.
+- `scripts/build_style_profiles.py`: build scene-type Style Profile artifacts from adjacent or similar chapter samples.
+- `scripts/retrieve_context_pack.py`: merge brief, manifest, canon cards, Style Profile, and normalized retrieval results into a Canon Context Pack.
+- `scripts/audit_draft_claims.py`: run deterministic high-risk claim and creative-budget checks before or alongside the model Claim Audit.
+- `scripts/audit_style.py`: run deterministic taboo phrase, POV, and genre-voice checks before or alongside the model Style Audit.
+- `scripts/lightrag_adapter.py`: normalize LightRAG Core, HTTP, or copied `/mixcontext` results.
 
 ## Operating Modes
 
@@ -34,19 +49,34 @@ Choose the smallest workflow that satisfies the user request.
 
 | User request | Required workflow |
 |---|---|
-| Continue a chapter or write the next scene | Brief -> retrieval plan -> retrieval -> Canon Context Pack -> outline -> outline audit -> scene draft -> scene audit -> revision |
-| Create only an outline or plot plan | Brief -> retrieval plan -> retrieval -> Canon Context Pack -> outline -> outline audit |
-| Audit an existing draft | Brief -> retrieval plan focused on the draft's claims -> retrieval -> Canon Context Pack -> scene or outline audit |
-| Revise an existing draft | Audit first unless a valid audit report is provided -> targeted revision |
+| Continue a chapter or write the next scene | Brief -> locate continuation point -> load manifest/cards -> Style Profile -> retrieval plan -> retrieval -> Canon Context Pack -> Scene Contract -> contract audit -> scene draft -> claim audit -> continuity audit -> style audit -> targeted revision |
+| Create only a scene plan | Brief -> locate continuation point -> load manifest/cards -> Style Profile -> retrieval -> Canon Context Pack -> Scene Contract -> contract audit |
+| Audit an existing draft | Brief -> retrieve/check evidence for the draft -> Canon Context Pack -> claim audit -> continuity audit -> style audit |
+| Revise an existing draft | Audit first unless valid claim, continuity, and style audits are provided -> targeted revision -> rerun affected audits |
 | Extract cards for LightRAG writeback | Use only user-approved prose -> delta extractor -> human approval queue |
-| User asks for a quick one-pass draft | Still retrieve and build a compact context pack internally; label output as draft, not canon |
+| User asks for a quick one-pass draft | Still locate context and build a compact context pack internally; label output as draft, not canon-safe continuation |
 
 Ask a clarifying question only when the missing detail materially changes the task and cannot be inferred:
 
-- continuation position is unknown;
+- the continuation position is unknown;
 - the user asks for canon rewrite but does not say whether AU/non-canon is allowed;
-- output form is ambiguous between outline, prose, audit, or delta extraction;
-- no LightRAG adapter, endpoint, or retrieved context is available.
+- output form is ambiguous between scene contract, prose, audit, revision, or delta extraction;
+- no LightRAG adapter, endpoint, copied context, manifest, or canon cards are available.
+
+## Hard Gates
+
+Do not write canon-safe prose until all gates pass:
+
+1. Continuation point is located in the manifest or supplied source context.
+2. Adjacent chapter text or canon cards are loaded.
+3. Main character states and knowledge boundaries are explicit.
+4. A scene-type-appropriate Style Profile exists.
+5. Canon Context Pack has `readiness.status: ready`.
+6. Scene Contract has no unsupported high-risk evidence dependency.
+7. Contract Audit approves the contract for writing.
+8. Draft prose passes Claim Audit, Continuity Audit, and Style Audit, or is revised and re-audited.
+
+If a gate fails, retrieve more evidence, build missing cards/profile artifacts, ask for the missing continuation point, or output an explicitly labeled non-canon draft only if the user permits it.
 
 ## Canon Rules
 
@@ -54,271 +84,145 @@ Ask a clarifying question only when the missing detail materially changes the ta
 
 When facts conflict, decide in this order:
 
-1. Confirmed source text and approved structured canon cards.
-2. High-confidence LightRAG retrieval evidence with source references.
+1. Confirmed source text, chapter manifest, and approved canon cards.
+2. High-confidence LightRAG evidence with source references and chunk content.
 3. The user's current brief.
-4. Approved outline for this run.
-5. Low-risk creative interpolation.
+4. Approved Scene Contract for this run.
+5. Low-risk creative interpolation inside the contract's creative budget.
 
 Never treat unapproved generated text as canon.
 
-### Evidence Classes
+### Evidence Ledger and Creative Budget
 
-Classify every important fact in the Canon Context Pack.
+Before writing, the Canon Context Pack must separate:
 
-- `confirmed_facts`: directly supported by source text or approved cards.
-- `inferred_facts`: plausible but not directly stated; include basis and confidence.
-- `uncertain_facts`: conflicting, stale, missing, or weak evidence.
-- `hard_constraints`: rules that must not be violated.
-- `soft_constraints`: preferences or patterns that should be preserved when possible.
+- `A_confirmed`: directly evidenced facts that may be used as canon.
+- `B_inferred`: cautious inferences that may guide planning but must not be presented as new canon.
+- `C_style`: style observations from source samples.
+- `D_forbidden`: facts, reveals, actions, and tones that must not appear.
+- `E_gaps`: missing facts that require retrieval, ambiguity, or `[NEEDS_CANON: ...]`.
 
-If evidence is missing for a necessary high-risk item, mark it as `[NEEDS_CANON: ...]` or block instead of inventing.
+Every Scene Contract must declare:
 
-### High-Risk Facts
+- `low_risk_allowed`: sensory details, blocking, weather, transient props, generic bystanders.
+- `requires_evidence`: new motives, relationships, abilities, organizations, locations, lore, timeline movement.
+- `forbidden_without_approval`: death, betrayal, romance confirmation, permanent injury, major reveal, power breakthrough, world-rule changes, and other high-risk facts.
 
-Do not create these without canon support or explicit non-canon permission:
-
-- protagonist origin, bloodline, destiny, or power-system rules;
-- death, betrayal, resurrection, confirmed romance, pregnancy, or permanent injury of major characters;
-- foundational world rules, historical truth, organization hierarchy, political structure, or cosmology;
-- main mystery answers, final antagonist identity, prophecy meaning, or major foreshadowing payoff;
-- core-motivation reversal, secret allegiance, or moral alignment flip for an established character.
-
-Low-risk details are allowed when they do not alter canon: sensory texture, incidental movement, weather, temporary passersby, non-critical objects, and minor blocking.
+Low-risk details must be reversible: deleting them must not change canon.
 
 ## Retrieval Rules
 
-### Separate Retrieval From Creation
-
-Do not ask LightRAG to write fiction directly.
-
-Bad:
-
-```text
-/mix Continue Chapter 48.
-```
-
-Good:
-
-```text
-/mixcontext After Chapter 47, what are the confirmed states, unresolved threads, forbidden reveals, and style constraints involving Lin Zhao, Shen Heng, the Gray Tower, and the Inner Court leak?
-```
-
-Write only after retrieval results have been compressed into a Canon Context Pack.
-
-### Query Mode Selection
-
-| Task | Recommended mode | Purpose |
-|---|---|---|
-| Concrete character, object, place, faction, ability | `local` / `localcontext` | Entity facts and direct relationships |
-| Arc, theme, faction map, foreshadowing network | `global` / `globalcontext` | High-level narrative structure |
-| Character detail plus broader arc context | `hybrid` / `hybridcontext` | Combined local and global evidence |
-| Knowledge graph plus source chunks | `mix` / `mixcontext` | Default before continuation work |
-| Adjacent prose, voice, rhythm, recent scene style | `naive` / `naivecontext` | Text-similarity retrieval |
-| No knowledge base | `bypass` | Use only if the user explicitly disables retrieval |
+Do not ask LightRAG to write fiction directly. Retrieve context, normalize it, then write only after the evidence is compressed into a Canon Context Pack.
 
 Prefer context-only retrieval:
 
 - Open WebUI style: `/mixcontext`, `/localcontext`, `/globalcontext`, `/hybridcontext`, `/naivecontext`.
 - LightRAG Core: `QueryParam(mode="mix", only_need_context=True)`.
-- HTTP adapters: return normalized entities, relationships, chunks, references, scores, and raw context.
+- HTTP adapter: send `only_need_context: true`, `include_chunk_content: true`, and preserve normalized entities, relationships, chunks, references, scores, and raw context.
 
-### Required Retrieval Coverage
-
-Before formal continuation, retrieve enough evidence for these groups:
+Required evidence coverage:
 
 1. `adjacent_plot`: previous ending, current timeline, immediate hook.
 2. `character_states`: physical state, emotional state, goals, relationships, resources, knowledge boundaries.
 3. `location_world_rules`: current location, organization rules, powers, taboos, travel constraints.
 4. `active_threads`: main arcs, side arcs, unresolved clues, foreshadowing state.
-5. `style_samples`: 2-5 recent or similar scenes for POV, narration distance, dialogue rhythm, description density.
+5. `style_samples`: 2-5 adjacent or similar scenes for the requested scene type.
 6. `negative_constraints`: what cannot appear, cannot be known, cannot be solved, cannot be retconned.
 
-If retrieval is noisy, split queries by entity, location, thread, and style. If retrieval is incomplete, record `context_gaps` and run targeted follow-up queries before writing.
+If LightRAG returns no chunks and canon cards cannot substitute for the missing evidence, block writing or run targeted follow-up retrieval.
 
 ## Standard Workflow
 
 ### 1. Parse the Brief
 
-Use `prompts/01_brief_parser.md`. Produce a `brief` artifact and validate it against `schemas/brief.schema.yaml`.
+Use `prompts/01_brief_parser.md`. Validate against `schemas/brief.schema.yaml`.
 
-Prefer reasonable defaults. For prose requests, still create an internal outline before drafting unless the user explicitly forbids planning.
+### 2. Locate the Continuation Point
 
-### 2. Plan Retrieval
+Use a chapter manifest or user-supplied source context to identify the current chapter/scene boundary, previous chapter, next chapter, current timeline position, and immediate hook. If no manifest exists, ask for the location or build a provisional manifest before canon-safe writing.
 
-Use `prompts/02_retrieval_planner.md`. Produce `retrieval_plan` with specific queries, modes, required evidence, token budgets, and stop conditions. Validate against `schemas/retrieval_plan.schema.yaml`.
+### 3. Load Canon State
 
-Every query should include continuation position, key characters, locations, plot objective, forbidden reveals, knowledge boundaries, and evidence type.
+Load adjacent chapter text and canon cards. If cards are missing, run `scripts/build_canon_cards.py` first, then validate card shape with `schemas/canon_card.schema.yaml`. Character `knows` and `does_not_know` fields are hard constraints.
 
-### 3. Retrieve From LightRAG
+### 4. Plan and Run Retrieval
 
-Use the project's adapter. If there is no adapter, read `examples/lightrag_adapter_contract.md` and ask for the available interface or use user-supplied retrieval text.
+Use `prompts/02_retrieval_planner.md`. Retrieve only evidence and context, not prose. Normalize results with `scripts/lightrag_adapter.py`.
 
-Normalize each result:
+### 5. Build Style Profile
 
-```yaml
-retrieval_result:
-  query_id: "R01_adjacent_plot"
-  mode: "mix"
-  query: "..."
-  raw_context: "..."
-  entities: []
-  relationships: []
-  chunks: []
-  references: []
-  metadata:
-    scores: []
-    warnings: []
-```
+Use `scripts/build_style_profiles.py` or `prompts/04_style_profile_builder.md`. Validate against `schemas/style_profile.schema.yaml`. Build profiles by scene type; do not use a whole-book average when adjacent or similar scenes are available.
 
-Preserve source references. Do not quote long passages unless the user asks for evidence.
+### 6. Build Canon Context Pack
 
-### 4. Build the Canon Context Pack
+Use `scripts/retrieve_context_pack.py` or `prompts/03_context_pack_builder.md`. Validate against `schemas/context_pack.schema.yaml`. Block if adjacent plot, main character state, knowledge boundaries, high-risk evidence, source refs, or Style Profile are missing.
 
-Use `prompts/03_context_pack_builder.md`. Validate against `schemas/context_pack.schema.yaml`.
+### 7. Write and Audit the Scene Contract
 
-The pack is the contract for all later writing. Keep it dense. Include:
+Use `prompts/05_scene_contract_writer.md`, then `prompts/06_contract_auditor.md`. Validate the contract with `schemas/scene_contract.schema.yaml`. Do not write prose if the contract audit is not `pass`.
 
-- retrieval coverage and gaps;
-- timeline and current scene boundary;
-- confirmed facts, inferred facts, uncertain facts;
-- character states and knowledge boundaries;
-- hard and soft constraints;
-- active threads and allowed movement;
-- style pack and taboo style moves;
-- source index for later audits.
+### 8. Write One Scene
 
-Block when high-impact gaps remain.
+Use `prompts/07_scene_writer.md`. Write only the requested `scene_id`, inside the approved Scene Contract, with the approved Style Profile.
 
-### 5. Write and Audit the Outline
+### 9. Run Separate Audits
 
-Use `prompts/04_outline_writer.md`, then `prompts/05_outline_auditor.md`. Validate outline shape against `schemas/outline.schema.yaml` and audit shape against `schemas/audit.schema.yaml`.
+Run all three audits:
 
-The outline must be scene-based. Each scene needs:
+- `scripts/audit_draft_claims.py` plus `prompts/08_claim_auditor.md` for factual support and creative-budget violations.
+- `prompts/09_continuity_auditor.md` for state, timeline, causality, knowledge, and thread movement.
+- `scripts/audit_style.py` plus `prompts/10_style_auditor.md` for Style Profile fidelity only.
 
-- scene goal;
-- external and internal conflict;
-- one main information gain;
-- character and relationship state movement;
-- foreshadowing move;
-- canon risk;
-- forbidden moves;
-- exit hook.
+### 10. Revise Targeted Issues
 
-If the outline audit has any high-severity issue, revise the outline before prose.
+Use `prompts/11_revision.md`. Fix facts and continuity before style. If revision changes facts, rerun Claim Audit. If revision changes state movement, rerun Continuity Audit. If revision changes voice, rerun Style Audit.
 
-### 6. Write One Scene
+### 11. Extract Delta Cards After Approval
 
-Use `prompts/06_scene_writer.md`. Write only the requested `scene_id`.
-
-The scene must:
-
-- obey hard constraints;
-- preserve knowledge boundaries;
-- avoid high-risk unsupported facts;
-- follow the approved outline;
-- avoid spoilers for later scenes;
-- match the `style_pack`;
-- end on the approved exit hook.
-
-If a needed fact is unavailable, use `[NEEDS_CANON: ...]` rather than filling it in.
-
-### 7. Audit and Revise the Scene
-
-Use `prompts/07_scene_auditor.md`. If status is `needs_revision`, use `prompts/08_revision.md`.
-
-Revision is targeted:
-
-- fix high and medium issues by default;
-- leave valid prose intact;
-- do not change approved plot structure;
-- resolve knowledge-boundary issues with suspicion, partial observation, or ambiguity instead of direct knowledge.
-
-Repeat audit after revision when the changes affect canon, timeline, or character knowledge.
-
-### 8. Extract Delta Cards After Approval
-
-Use `prompts/09_delta_extractor.md` only after the user approves prose. Validate against `schemas/delta_package.schema.yaml`.
-
-Delta cards are not automatically canon. Mark:
-
-```yaml
-canon_status: "pending_human_approval"
-```
-
-Extract only explicit changes from approved prose. Do not treat dreams, lies, metaphors, rumors, or misunderstandings as confirmed facts unless the text confirms them.
+Only after the user approves prose, use `prompts/12_delta_extractor.md`. Validate against `schemas/delta_package.schema.yaml`. Delta cards must remain `canon_status: pending_human_approval` until a human confirms ingestion.
 
 ## Output Protocol
 
-For planning and audit steps, output structured YAML unless the user asks for another format.
-
-Before prose, provide a compact plan:
-
-```yaml
-continuation_plan:
-  target: "Chapter 48 / Scene 1"
-  retrieval_status: "completed"
-  canon_risks:
-    - "Shen Heng cannot appear directly."
-    - "The teacher's involvement with the Inner Court is unconfirmed."
-  next_action: "Generate chapter outline."
-```
-
-For prose, output prose only. A short note is allowed only for a blocking canon issue.
+For planning and audit steps, output structured YAML unless the user asks for another format. For prose, output prose only. A short note is allowed only for a blocking canon issue.
 
 For blockers, output:
 
 ```yaml
 blocked:
-  reason: "Missing Chapter 47 ending and current character states."
-  impact: "Cannot safely determine the scene entry state."
-  needed_evidence:
-    - "Chapter 47 ending"
-    - "Lin Zhao and Shen Heng current states"
-  safe_next_step: "Provide recent chapters, run the listed retrieval queries, or permit a non-canon exploratory draft."
+  reason: "Missing adjacent chapter, main character knowledge boundary, or Style Profile."
+  impact: "Cannot safely write a canon-safe Scene Contract."
+  needed_evidence: []
+  safe_next_step: "Provide recent chapters, run targeted retrieval, build missing cards/profile, or permit a non-canon exploratory draft."
 ```
 
 For canon conflicts, output:
 
 ```yaml
 canon_conflict:
-  user_request: "Make Shen Heng appear publicly in this chapter."
-  conflict: "Retrieved canon shows Shen Heng is missing, and this volume's suspense depends on that absence."
+  user_request: "..."
+  conflict: "..."
   source_refs: []
-  alternatives:
-    - "Let Lin Zhao find an old item left by Shen Heng."
-    - "Show a figure resembling Shen Heng without confirming identity."
+  alternatives: []
 ```
-
-## Quality Gates
-
-Pause and switch to retrieval, audit, or clarification when:
-
-- target-chapter context cannot be found;
-- retrieval conflicts on a main plot, timeline, or character-state issue;
-- a character would know information they have not learned;
-- a requested event kills, resurrects, betrays, or permanently changes a key character without evidence;
-- a main mystery payoff is required but not present in canon;
-- ability, organization, travel, or world-rule mechanics are unclear;
-- generated prose introduces a high-risk fact that cannot be safely written back.
 
 ## Minimum Checklist
 
-For a standard continuation, complete:
-
 ```text
 [ ] Parse brief
+[ ] Locate continuation point
+[ ] Load manifest or adjacent chapter text
+[ ] Load canon cards
 [ ] Plan retrieval
-[ ] Retrieve adjacent plot
-[ ] Retrieve character states
-[ ] Retrieve location and world rules
-[ ] Retrieve arcs, foreshadowing, and forbidden reveals
-[ ] Retrieve style samples
+[ ] Retrieve LightRAG evidence with chunks/references
+[ ] Build Style Profile
 [ ] Build Canon Context Pack
-[ ] Generate outline
-[ ] Audit outline
+[ ] Write Scene Contract
+[ ] Audit Scene Contract
 [ ] Write one scene
-[ ] Audit scene
-[ ] Revise scene if needed
-[ ] Extract delta package after user approval
+[ ] Run Claim Audit
+[ ] Run Continuity Audit
+[ ] Run Style Audit
+[ ] Revise targeted issues
+[ ] Rerun affected audits
+[ ] Extract delta package only after user approval
 ```

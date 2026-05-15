@@ -5,13 +5,14 @@
 本 Skill 把 LightRAG 当作 **正史记忆层 / Canon Engine**，而不是直接写作器：
 
 1. 把用户请求解析为结构化 brief。
-2. 围绕相邻剧情、人物状态、世界规则、活跃线索、文风和负约束制定检索计划。
-3. 尽可能使用 context-only 模式查询 LightRAG。
-4. 把检索结果压缩成带 source references 的 Canon Context Pack。
-5. 生成并审校大纲。
-6. 分场景写正文。
-7. 每个场景单独审校和修订。
-8. 用户确认后，提取 delta cards，进入人工确认后的 LightRAG 入库队列。
+2. 定位续写点，并加载相邻章节文本或 canon cards。
+3. 构造按场景类型区分的 Style Profile，而不是只写泛泛文风要求。
+4. 尽可能用 context-only 模式并带 chunk content 查询 LightRAG。
+5. 把 manifest/cards/检索/文风证据压缩成带 source references 和硬 readiness 门禁的 Canon Context Pack。
+6. 生成并审校带证据依赖和收窄创作预算的 Scene Contract。
+7. 在已批准 Scene Contract 内分场景写正文。
+8. 分别运行 Claim、Continuity、Style 三类审校，再只修订目标问题。
+9. 用户确认后，提取 delta cards，进入人工确认后的 LightRAG 入库队列。
 
 ## 仓库结构
 
@@ -48,11 +49,14 @@
 - `brief.yaml`
 - `retrieval_plan.yaml`
 - `retrieval_results/*.yaml`
+- `style_profile.yaml`
 - `canon_context_pack.yaml`
-- `chapter_outline.yaml`
-- `outline_audit.yaml`
+- `scene_contract.yaml`
+- `contract_audit.yaml`
 - `scene_S01_draft.md`
-- `scene_S01_audit.yaml`
+- `claim_audit.yaml`
+- `continuity_audit.yaml`
+- `style_audit.yaml`
 - `scene_S01_final.md`
 - `delta_package.yaml`
 
@@ -60,7 +64,17 @@
 
 ## LightRAG 集成
 
-本仓库现在提供可复用 adapter：`scripts/lightrag_adapter.py`。为了支持只安装单语言 Skill，`skills/en-US/scripts/` 和 `skills/zh-CN/scripts/` 中也各有一份相同脚本。
+本仓库在 `scripts/` 中提供确定性工具脚本。为了支持只安装单语言 Skill，`skills/en-US/scripts/` 和 `skills/zh-CN/scripts/` 中也各有一份相同脚本。
+
+工作流中优先使用这些工具：
+
+- `split_novel.py`：把清洗后的原文切分成 chapter manifest 和章节文件。
+- `build_canon_cards.py`：从切分章节生成证据安全的 draft canon cards。
+- `build_style_profiles.py`：生成按场景类型区分的 Style Profile。
+- `retrieve_context_pack.py`：合并 manifest、cards、style profile 和检索结果，生成 Canon Context Pack。
+- `audit_draft_claims.py`：标记无证据高风险事实和创作预算越界。
+- `audit_style.py`：标记禁用词、POV 和类型文腔漂移。
+- `lightrag_adapter.py`：归一化 LightRAG Core、HTTP 和复制的 chat-context 结果。
 
 从已安装的 Skill 包中导入 adapter，并按环境选择后端：
 
@@ -85,7 +99,7 @@ $env:PYTHONUTF8='1'
 python C:\Users\Administrator\.codex\skills\.system\skill-creator\scripts\quick_validate.py .
 python C:\Users\Administrator\.codex\skills\.system\skill-creator\scripts\quick_validate.py .\skills\en-US
 python C:\Users\Administrator\.codex\skills\.system\skill-creator\scripts\quick_validate.py .\skills\zh-CN
-python -m pytest tests\test_lightrag_adapter.py
+python -m pytest
 ```
 
 这些 schema 是 YAML 形式的 JSON Schema，加载 YAML 后可交给 JSON Schema validator 使用。

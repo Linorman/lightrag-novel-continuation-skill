@@ -8,12 +8,32 @@ Input:
 - brief
 - retrieval_plan
 - retrieval_results
+- chapter_manifest
+- canon_cards
+- style_profile
 
 Output YAML:
 
 ```yaml
 canon_context_pack:
   target: {}
+  chapter_manifest:
+    novel_id: null
+    source_text: null
+    chapters: []
+  canon_cards:
+    - chapter_id: "v10_c004"
+      summary: "..."
+      entry_state: "..."
+      exit_state: "..."
+      character_states: {}
+      active_threads: []
+      source_refs: []
+  style_profile:
+    profile_id: "style:..."
+    status: "ready | partial | blocked"
+    scope: {}
+    source_refs: []
   source_index:
     - source_ref: "R01:chunk:3"
       query_id: "R01_adjacent_plot"
@@ -46,6 +66,26 @@ canon_context_pack:
       impact: "low | medium | high"
       needs_user_or_canon_check: true
       source_refs: []
+  evidence_ledger:
+    A_confirmed:
+      - claim: "..."
+        source_refs: []
+    B_inferred:
+      - claim: "..."
+        basis: "..."
+        confidence: "low | medium | high"
+        source_refs: []
+    C_style:
+      - observation: "..."
+        source_refs: []
+    D_forbidden:
+      - forbidden_item: "..."
+        reason: "..."
+        source_refs: []
+    E_gaps:
+      - gap: "..."
+        needed_for: "outline | scene | style | delta"
+        suggested_query: "..."
   character_states:
     character_name:
       location: null
@@ -85,6 +125,13 @@ canon_context_pack:
     sentence_rhythm: null
     dialogue_style: null
     description_density: null
+    style_fingerprint:
+      lexical_register: null
+      imagery_patterns: []
+      dialogue_habits: []
+      pacing_pattern: null
+      paragraph_shape: null
+      emotional_temperature: null
     taboo_style_moves: []
     style_examples_summary: []
     source_refs: []
@@ -96,14 +143,22 @@ canon_context_pack:
   readiness:
     status: "ready | needs_more_retrieval | blocked"
     reason: "..."
+  scene_contract_readiness:
+    status: "ready | needs_more_retrieval | blocked"
+    blockers: []
 ```
 
 Rules:
-1. Put only evidence-backed information in `confirmed_facts`.
-2. Put inference in `inferred_facts`; never disguise inference as canon.
-3. Put conflicting or weak retrieval results in `uncertain_facts`.
-4. Explicitly record what each important character knows and does not know.
-5. Explicitly record what must not be revealed, solved, retconned, or introduced.
-6. Keep the package dense and short. Summarize source passages instead of pasting them.
-7. Set `readiness.status: blocked` when adjacent plot, key character state, or high-risk canon evidence is missing.
-8. Preserve `source_refs` so auditors can trace every important decision.
+1. Use the manifest and canon cards as deterministic state; do not rely on vector retrieval for adjacent chapter boundaries.
+2. Put only evidence-backed information in `confirmed_facts`.
+3. Put inference in `inferred_facts`; never disguise inference as canon.
+4. Put conflicting or weak retrieval results in `uncertain_facts`.
+5. Explicitly record what each important character knows and does not know.
+6. Explicitly record what must not be revealed, solved, retconned, or introduced.
+7. Keep the package dense and short. Summarize source passages instead of pasting them.
+8. Set `readiness.status: blocked` when adjacent plot, key character state, character knowledge boundary, high-risk canon evidence, or usable Style Profile is missing.
+9. Preserve `source_refs` so auditors can trace every important decision.
+10. Convert every important source-backed claim into `evidence_ledger.A_confirmed` or `evidence_ledger.D_forbidden`.
+11. Put style observations in `evidence_ledger.C_style` and `style_profile`; do not infer world facts from style samples.
+12. If a scene would require more than low-risk interpolation, record the gap in `evidence_ledger.E_gaps` and `context_gaps`.
+13. Set `scene_contract_readiness.status` to `ready` only when a Scene Contract can be written without unsupported high-risk facts.
