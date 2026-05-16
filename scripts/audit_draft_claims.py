@@ -26,6 +26,7 @@ def audit_claims(scene_draft: str, context_pack: dict[str, Any], scene_contract:
     contract = unwrap_named_artifact(scene_contract, "scene_contract")
     confirmed = [item.get("claim", "") for item in (pack.get("evidence_ledger", {}).get("A_confirmed") or [])]
     forbidden = [item.get("forbidden_item", "") for item in (pack.get("evidence_ledger", {}).get("D_forbidden") or [])]
+    known_terms = _known_terms(pack, contract, confirmed, forbidden)
     sentences = split_sentences(scene_draft)
     claims = []
     issues = []
@@ -67,6 +68,21 @@ def audit_claims(scene_draft: str, context_pack: dict[str, Any], scene_contract:
                     "quote": sentence,
                     "problem": "The draft uses a requires-evidence or forbidden creative-budget item.",
                     "fix_strategy": "Move the claim back into the Scene Contract or remove it from the draft.",
+                    "source_refs": [],
+                }
+            )
+
+        for entity in _introduced_named_entities(sentence):
+            if _is_known_term(entity, known_terms) or _contract_allows_new_entities(contract):
+                continue
+            unsupported.append(sentence)
+            issues.append(
+                {
+                    "severity": "high",
+                    "type": "new_named_entity_without_evidence",
+                    "quote": sentence,
+                    "problem": f"Draft introduces named entity '{entity}' without evidence or explicit Scene Contract allowance.",
+                    "fix_strategy": "Remove the named entity, replace it with an unnamed low-risk detail, or add evidence and contract approval before drafting.",
                     "source_refs": [],
                 }
             )
@@ -120,6 +136,46 @@ def _violates_budget(sentence: str, contract: dict[str, Any]) -> bool:
     terms = list(budget.get("requires_evidence") or []) + list(budget.get("forbidden_without_approval") or [])
     lowered = sentence.lower()
     return any(term and str(term).lower() in lowered for term in terms)
+
+
+def _introduced_named_entities(sentence: str) -> list[str]:
+    entities = []
+    for pattern in (
+        r"(?:名叫|叫作|叫做|自称)([\u4e00-\u9fff]{2,4})",
+        r"(?:named|called)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)",
+    ):
+        for match in re.finditer(pattern, sentence):
+            entity = match.group(1).strip()
+            if entity:
+                entities.append(entity)
+    return entities
+
+
+def _known_terms(pack: dict[str, Any], contract: dict[str, Any], confirmed: list[str], forbidden: list[str]) -> set[str]:
+    terms = set()
+    terms.update(str(item) for item in confirmed if item)
+    terms.update(str(item) for item in forbidden if item)
+    terms.update(str(name) for name in (pack.get("character_states") or {}).keys())
+    for field in ("allowed_information_gain", "continuity_constraints", "forbidden_moves"):
+        for item in contract.get(field, []) or []:
+            terms.add(str(item))
+    for dependency in contract.get("evidence_dependencies", []) or []:
+        terms.add(str(dependency.get("claim_needed", "")))
+    return terms
+
+
+def _contract_allows_new_entities(contract: dict[str, Any]) -> bool:
+    searchable = " ".join(
+        str(item)
+        for field in ("allowed_information_gain", "continuity_constraints")
+        for item in (contract.get(field, []) or [])
+    ).lower()
+    return any(term in searchable for term in ("新人物", "new character", "named entity", "new named entity"))
+
+
+def _is_known_term(entity: str, known_terms: set[str]) -> bool:
+    lowered = entity.lower()
+    return any(lowered == term.lower() or lowered in term.lower() for term in known_terms)
 
 
 def audit_claims_from_files(*, draft_path: str | Path, context_pack_path: str | Path, scene_contract_path: str | Path, output_path: str | Path) -> dict[str, Any]:

@@ -31,6 +31,7 @@ style_profile:
     lexical_register: null
     recurring_phrases: []
     taboo_phrases: []
+    modelism_watchlist: []
   dialogue:
     dialogue_ratio: null
     speaker_habits: []
@@ -57,3 +58,4 @@ Rules:
 4. Keep observations specific enough for a writer and auditor to check.
 5. Put generic advice in `taboo_style_moves` only when it is supported by source samples or requested constraints.
 6. Preserve `source_refs` for every major style observation.
+7. `recurring_phrases`, `speaker_habits`, and `common_imagery` should extract reusable source phrasing, voice, and imagery; `modelism_watchlist` should record model tics that would override the source voice.

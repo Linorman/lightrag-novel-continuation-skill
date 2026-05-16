@@ -7,6 +7,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.audit_draft_claims import audit_claims  # noqa: E402
 from scripts.audit_style import audit_style  # noqa: E402
 from scripts.build_canon_cards import build_canon_cards  # noqa: E402
+from scripts.build_context_capsule import build_context_capsule  # noqa: E402
 from scripts.build_style_profiles import build_style_profile  # noqa: E402
 from scripts.merge_scenes import merge_scene_files  # noqa: E402
 from scripts.novel_tool_utils import load_data  # noqa: E402
@@ -17,6 +18,7 @@ from scripts.split_novel import split_novel_file  # noqa: E402
 REQUIRED_TOOL_SCRIPTS = [
     "split_novel.py",
     "build_canon_cards.py",
+    "build_context_capsule.py",
     "build_style_profiles.py",
     "retrieve_context_pack.py",
     "audit_draft_claims.py",
@@ -81,6 +83,45 @@ def test_build_canon_cards_creates_evidence_safe_drafts(tmp_path):
     assert (tmp_path / "cards" / "v01_c001.yaml").is_file()
 
 
+def test_build_context_capsule_compacts_confirmed_stable_canon(tmp_path):
+    card = {
+        "canon_card": {
+            "chapter_id": "v01_c001",
+            "summary": "林照进入灰塔密道寻找沈珩。",
+            "timeline_position": "After v01_c000; before v01_c002.",
+            "character_states": {
+                "林照": {
+                    "goals": ["寻找沈珩"],
+                    "knows": ["沈珩失踪"],
+                    "does_not_know": ["沈珩被带去何处"],
+                }
+            },
+            "active_threads": [{"thread_id": "t_missing", "description": "沈珩失踪。"}],
+            "world_rules": [{"rule": "灰塔密道不能直通外城。"}],
+            "forbidden_reveals": ["沈珩不能正面出现。"],
+            "source_refs": ["chapter:v01_c001:lines:1-4"],
+            "canon_status": "confirmed",
+        }
+    }
+    card_path = tmp_path / "cards" / "v01_c001.yaml"
+    card_path.parent.mkdir()
+    card_path.write_text(__import__("json").dumps(card, ensure_ascii=False), encoding="utf-8")
+
+    capsule = build_context_capsule(
+        tmp_path / "cards",
+        tmp_path / "canon_capsule.yaml",
+        capsule_id="demo:global:v1",
+        max_items_per_section=3,
+    )["canon_capsule"]
+
+    assert capsule["status"] == "ready"
+    assert capsule["capsule_id"] == "demo:global:v1"
+    assert capsule["major_characters"][0]["name"] == "林照"
+    assert "灰塔密道不能直通外城。" in capsule["worldview"]
+    assert "沈珩不能正面出现。" in capsule["standing_forbidden"]
+    assert capsule["compression_policy"]["max_items_per_section"] == 3
+
+
 def test_build_style_profile_generates_scene_type_profile(tmp_path):
     split_novel_file(_write_sample_novel(tmp_path), tmp_path / "split", novel_id="demo")
 
@@ -99,6 +140,34 @@ def test_build_style_profile_generates_scene_type_profile(tmp_path):
         "chapter:v01_c001:lines:2-4",
         "chapter:v01_c002:lines:5-7",
     ]
+
+
+def test_build_style_profile_extracts_recurring_terms_and_imagery(tmp_path):
+    source = tmp_path / "novel.txt"
+    source.write_text(
+        "\n".join(
+            [
+                "第一话「灰塔」",
+                "灰塔里有水声。",
+                "灰塔深处仍是水声。",
+                "「别出声。」林照说。",
+                "「别出声。」他又说。",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    split_novel_file(source, tmp_path / "split", novel_id="demo")
+
+    profile = build_style_profile(
+        tmp_path / "split" / "manifest.yaml",
+        tmp_path / "split" / "chapters",
+        tmp_path / "style.yaml",
+        scene_type="suspense",
+    )["style_profile"]
+
+    assert "灰塔" in profile["diction"]["recurring_phrases"]
+    assert "水声" in profile["imagery"]["common_imagery"]
+    assert "别出声" in profile["dialogue"]["speaker_habits"]
 
 
 def test_retrieve_context_pack_merges_manifest_cards_profile_and_retrieval_results():
@@ -142,6 +211,21 @@ def test_retrieve_context_pack_merges_manifest_cards_profile_and_retrieval_resul
             "metadata": {"only_context": True},
         }
     ]
+    canon_capsule = {
+        "canon_capsule": {
+            "capsule_id": "demo:global:v1",
+            "status": "ready",
+            "scope": {"source": "confirmed canon cards"},
+            "story_so_far": ["Lin Zhao enters the Gray Tower tunnel."],
+            "worldview": [],
+            "major_characters": [],
+            "standing_forbidden": ["Shen Heng must not appear directly."],
+            "open_threads": [],
+            "style_reminders": [],
+            "source_refs": ["chapter:v01_c001:lines:1-3"],
+            "compression_policy": {"max_items_per_section": 8, "max_chars_per_item": 80},
+        }
+    }
 
     pack = build_context_pack(
         brief={"brief": {"target": "S01"}},
@@ -149,6 +233,7 @@ def test_retrieve_context_pack_merges_manifest_cards_profile_and_retrieval_resul
         canon_cards=[canon_card],
         style_profile=style_profile,
         retrieval_results=retrieval_results,
+        canon_capsule=canon_capsule,
     )
 
     context_pack = pack["canon_context_pack"]
@@ -156,6 +241,7 @@ def test_retrieve_context_pack_merges_manifest_cards_profile_and_retrieval_resul
     assert context_pack["scene_contract_readiness"]["status"] == "ready"
     assert context_pack["chapter_manifest"]["novel_id"] == "demo"
     assert context_pack["canon_cards"][0]["chapter_id"] == "v01_c001"
+    assert context_pack["canon_capsule"]["capsule_id"] == "demo:global:v1"
     assert context_pack["source_index"][0]["source_ref"] == "R01:chunk:1"
 
 
@@ -191,6 +277,36 @@ def test_audit_draft_claims_flags_unsupported_high_risk_fact():
     assert "high_risk_without_evidence" in issue_types
 
 
+def test_audit_draft_claims_flags_unapproved_named_entity_intro():
+    context_pack = {
+        "canon_context_pack": {
+            "evidence_ledger": {
+                "A_confirmed": [{"claim": "林照独自进入灰塔。", "source_refs": ["c1"]}],
+                "B_inferred": [],
+                "D_forbidden": [],
+            },
+            "character_states": {"林照": {"knows": [], "does_not_know": []}},
+        }
+    }
+    scene_contract = {
+        "scene_contract": {
+            "scene_id": "S01",
+            "allowed_information_gain": [],
+            "evidence_dependencies": [],
+            "creative_budget": {
+                "low_risk_allowed": ["脚步声"],
+                "requires_evidence": ["新人物"],
+                "forbidden_without_approval": ["新人物"],
+            },
+        }
+    }
+
+    audit = audit_claims("林照停在门边，一个名叫白遥的人从暗处走出来。", context_pack, scene_contract)
+
+    issue_types = {issue["type"] for issue in audit["claim_audit"]["issues"]}
+    assert "new_named_entity_without_evidence" in issue_types
+
+
 def test_audit_style_flags_taboo_genre_voice_without_fact_rewrite():
     style_profile = {
         "style_profile": {
@@ -213,6 +329,29 @@ def test_audit_style_flags_taboo_genre_voice_without_fact_rewrite():
     assert "不改变事实" in audit["style_audit"]["deviations"][0]["fix_strategy"] or "preserve" in audit[
         "style_audit"
     ]["deviations"][0]["fix_strategy"]
+
+
+def test_audit_style_flags_modelisms_and_repeated_sentence_moves():
+    style_profile = {
+        "style_profile": {
+            "profile_id": "style:demo",
+            "status": "ready",
+            "diction": {"taboo_phrases": []},
+            "taboo_style_moves": [],
+            "source_refs": ["style:sample"],
+        }
+    }
+
+    audit = audit_style(
+        "仿佛有什么东西沉了下去。仿佛这一切从未发生。不是恐惧，而是某种更深的东西。",
+        style_profile,
+        {"scene_contract": {"scene_id": "S01"}},
+    )
+
+    style_audit = audit["style_audit"]
+    deviation_types = {item["type"] for item in style_audit["deviations"]}
+    assert "modelism" in deviation_types
+    assert style_audit["modelism_count"] >= 2
 
 
 def test_merge_scenes_outputs_single_article_in_scene_order(tmp_path):

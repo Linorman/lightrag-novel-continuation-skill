@@ -9,6 +9,7 @@
 - retrieval_plan
 - retrieval_results
 - chapter_manifest
+- canon_capsule
 - canon_cards
 - style_profile
 
@@ -21,6 +22,15 @@ canon_context_pack:
     novel_id: null
     source_text: null
     chapters: []
+  canon_capsule:
+    capsule_id: null
+    status: "ready | partial | missing"
+    story_so_far: []
+    worldview: []
+    major_characters: []
+    standing_forbidden: []
+    open_threads: []
+    source_refs: []
   canon_cards:
     - chapter_id: "v10_c004"
       summary: "..."
@@ -149,7 +159,7 @@ canon_context_pack:
 ```
 
 规则：
-1. 把 manifest 和 canon cards 当作确定性状态层；不要依赖向量检索决定相邻章节边界。
+1. 把 Canon Capsule、manifest 和 canon cards 当作确定性状态层；不要依赖向量检索决定相邻章节边界。
 2. 只有有证据支持的信息才能放入 `confirmed_facts`。
 3. 推断必须放入 `inferred_facts`，不得伪装成正史。
 4. 冲突或弱证据必须放入 `uncertain_facts`。
@@ -162,3 +172,4 @@ canon_context_pack:
 11. 文风观察放入 `evidence_ledger.C_style` 和 `style_profile`；不得从文风样本推断世界事实。
 12. 如果某个场景需要超过低风险补写的信息，把缺口写入 `evidence_ledger.E_gaps` 和 `context_gaps`。
 13. 只有能在无证据高风险事实之外写出 Scene Contract 时，才把 `scene_contract_readiness.status` 设为 `ready`。
+14. Canon Capsule 只提供全局稳定背景；当前场景的局部事实仍必须来自相邻章节、canon cards 或带 source refs 的检索结果。

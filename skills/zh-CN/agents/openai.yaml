@@ -4,10 +4,12 @@ interface:
   default_prompt: "Use $lightrag-novel-continuation 基于 LightRAG 正史上下文续写下一场景，并保持人物、时间线和伏笔一致。"
 reliability_defaults:
   require_evidence_ledger: true
+  require_context_capsule: true
   require_scene_evidence_dependencies: true
   require_creative_budget: true
   require_style_fingerprint: true
   require_style_profile: true
+  require_story_blueprint: true
   require_scene_contract: true
   require_claim_audit: true
   require_continuity_audit: true

@@ -27,9 +27,11 @@ def build_context_pack(
     canon_cards: list[dict[str, Any]],
     style_profile: dict[str, Any],
     retrieval_results: list[dict[str, Any]],
+    canon_capsule: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     cards = [unwrap_named_artifact(card, "canon_card") for card in canon_cards]
     profile = unwrap_named_artifact(style_profile, "style_profile")
+    capsule = _canon_capsule(canon_capsule)
     source_index = _source_index(retrieval_results, cards, profile)
     coverage = _coverage(retrieval_results)
     character_states = _merge_character_states(cards)
@@ -41,6 +43,7 @@ def build_context_pack(
         "canon_context_pack": {
             "target": _target_from_brief(brief),
             "chapter_manifest": manifest,
+            "canon_capsule": capsule,
             "canon_cards": cards,
             "style_profile": profile,
             "source_index": source_index,
@@ -75,18 +78,21 @@ def build_context_pack_from_files(
     style_profile_path: str | Path,
     retrieval_results_dir: str | Path,
     output_path: str | Path,
+    canon_capsule_path: str | Path | None = None,
 ) -> dict[str, Any]:
     brief = load_data(brief_path)
     manifest = load_data(manifest_path)
     canon_cards = [load_data(path) for path in sorted(Path(canon_cards_dir).glob("*.yaml"))]
     style_profile = load_data(style_profile_path)
     retrieval_results = [load_data(path) for path in sorted(Path(retrieval_results_dir).glob("*.yaml"))]
+    canon_capsule = load_data(canon_capsule_path) if canon_capsule_path else None
     pack = build_context_pack(
         brief=brief,
         manifest=manifest,
         canon_cards=canon_cards,
         style_profile=style_profile,
         retrieval_results=retrieval_results,
+        canon_capsule=canon_capsule,
     )
     dump_data(pack, output_path)
     return pack
@@ -146,6 +152,24 @@ def _source_index(
             }
         )
     return index
+
+
+def _canon_capsule(canon_capsule: dict[str, Any] | None) -> dict[str, Any]:
+    if canon_capsule:
+        return unwrap_named_artifact(canon_capsule, "canon_capsule")
+    return {
+        "capsule_id": "missing",
+        "status": "missing",
+        "scope": {},
+        "story_so_far": [],
+        "worldview": [],
+        "major_characters": [],
+        "standing_forbidden": [],
+        "open_threads": [],
+        "style_reminders": [],
+        "source_refs": [],
+        "compression_policy": {},
+    }
 
 
 def _coverage(retrieval_results: list[dict[str, Any]]) -> dict[str, str]:
@@ -290,6 +314,7 @@ def main() -> None:
     parser.add_argument("--canon-cards-dir", required=True)
     parser.add_argument("--style-profile", required=True)
     parser.add_argument("--retrieval-results-dir", required=True)
+    parser.add_argument("--canon-capsule")
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
     build_context_pack_from_files(
@@ -298,6 +323,7 @@ def main() -> None:
         canon_cards_dir=args.canon_cards_dir,
         style_profile_path=args.style_profile,
         retrieval_results_dir=args.retrieval_results_dir,
+        canon_capsule_path=args.canon_capsule,
         output_path=args.output,
     )
     print(args.output)

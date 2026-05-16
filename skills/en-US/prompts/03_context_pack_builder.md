@@ -9,6 +9,7 @@ Input:
 - retrieval_plan
 - retrieval_results
 - chapter_manifest
+- canon_capsule
 - canon_cards
 - style_profile
 
@@ -21,6 +22,15 @@ canon_context_pack:
     novel_id: null
     source_text: null
     chapters: []
+  canon_capsule:
+    capsule_id: null
+    status: "ready | partial | missing"
+    story_so_far: []
+    worldview: []
+    major_characters: []
+    standing_forbidden: []
+    open_threads: []
+    source_refs: []
   canon_cards:
     - chapter_id: "v10_c004"
       summary: "..."
@@ -149,7 +159,7 @@ canon_context_pack:
 ```
 
 Rules:
-1. Use the manifest and canon cards as deterministic state; do not rely on vector retrieval for adjacent chapter boundaries.
+1. Use the Canon Capsule, manifest, and canon cards as deterministic state; do not rely on vector retrieval for adjacent chapter boundaries.
 2. Put only evidence-backed information in `confirmed_facts`.
 3. Put inference in `inferred_facts`; never disguise inference as canon.
 4. Put conflicting or weak retrieval results in `uncertain_facts`.
@@ -162,3 +172,4 @@ Rules:
 11. Put style observations in `evidence_ledger.C_style` and `style_profile`; do not infer world facts from style samples.
 12. If a scene would require more than low-risk interpolation, record the gap in `evidence_ledger.E_gaps` and `context_gaps`.
 13. Set `scene_contract_readiness.status` to `ready` only when a Scene Contract can be written without unsupported high-risk facts.
+14. The Canon Capsule supplies stable global background only; current-scene local facts still require adjacent chapters, canon cards, or retrieval evidence with source refs.

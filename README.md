@@ -6,13 +6,15 @@ The skill treats LightRAG as a **Canon Engine**, not as a fiction writer:
 
 1. Parse the user's request into a structured brief.
 2. Locate the continuation point and load adjacent chapter text or canon cards.
-3. Build a scene-type-specific Style Profile instead of relying on generic style instructions.
-4. Query LightRAG in context-only mode with chunk content when possible.
-5. Compress manifest/cards/retrieval/style evidence into a Canon Context Pack with source references and hard readiness gates.
-6. Generate and audit a Scene Contract with evidence dependencies and a narrow creative budget.
-7. Write one scene at a time within the approved Scene Contract.
-8. Run separate Claim, Continuity, and Style audits, then revise only targeted issues.
-9. After user approval, extract delta cards for a human-reviewed LightRAG ingestion queue.
+3. Load a compact Canon Capsule for stable global story state, world rules, major characters, standing prohibitions, and open threads.
+4. Build a scene-type-specific Style Profile instead of relying on generic style instructions.
+5. Query LightRAG in context-only mode with chunk content when possible.
+6. Compress capsule/manifest/cards/retrieval/style evidence into a Canon Context Pack with source references and hard readiness gates.
+7. Build a Story Blueprint for scene value shift, beat sequence, tension curve, information release, and pacing.
+8. Generate and audit a Scene Contract with evidence dependencies and a narrow creative budget.
+9. Write one scene at a time within the approved Scene Contract.
+10. Run separate Claim, Continuity, and Style audits, then revise only targeted issues.
+11. After user approval, extract delta cards for a human-reviewed LightRAG ingestion queue.
 
 ## Repository Layout
 
@@ -49,8 +51,10 @@ Avoid installing both language folders under the same skill registry at the same
 - `brief.yaml`
 - `retrieval_plan.yaml`
 - `retrieval_results/*.yaml`
+- `canon_capsule.yaml`
 - `style_profile.yaml`
 - `canon_context_pack.yaml`
+- `story_blueprint.yaml`
 - `scene_contract.yaml`
 - `contract_audit.yaml`
 - `scene_S01_draft.md`
@@ -72,10 +76,11 @@ Use these tools to prepare and gate the workflow:
 
 - `split_novel.py`: split cleaned source text into a chapter manifest and chapter files.
 - `build_canon_cards.py`: create evidence-safe draft canon cards from split chapters.
+- `build_context_capsule.py`: build a compact reusable Canon Capsule from confirmed canon cards.
 - `build_style_profiles.py`: build scene-type Style Profile artifacts.
 - `retrieve_context_pack.py`: merge manifest, cards, style profile, and retrieval results into a Canon Context Pack.
-- `audit_draft_claims.py`: flag unsupported high-risk claims and creative-budget violations.
-- `audit_style.py`: flag taboo phrase, POV, and genre-voice drift.
+- `audit_draft_claims.py`: flag unsupported high-risk claims, creative-budget violations, and unapproved named-entity introductions.
+- `audit_style.py`: flag taboo phrase, POV, genre-voice drift, model-favored tics, and repeated sentence openings.
 - `merge_scenes.py`: merge approved per-scene final prose files into one chapter/article manuscript.
 - `lightrag_adapter.py`: normalize LightRAG Core, HTTP, and copied chat-context results.
 

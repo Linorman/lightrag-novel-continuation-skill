@@ -1,0 +1,60 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Story Blueprint"
+type: object
+oneOf:
+  - required: [story_blueprint]
+  - required: [blocked]
+properties:
+  story_blueprint:
+    type: object
+    required:
+      - scene_id
+      - status
+      - story_purpose
+      - protagonist_desire
+      - obstacle
+      - scene_value_shift
+      - beat_sequence
+      - tension_curve
+      - information_release_plan
+      - pacing_plan
+      - forbidden_story_moves
+    properties:
+      scene_id: { type: string }
+      status: { enum: [ready, needs_more_retrieval, blocked] }
+      story_purpose: { type: string }
+      protagonist_desire: { type: string }
+      obstacle: { type: string }
+      pressure_source: { type: string }
+      scene_value_shift:
+        type: object
+        required: [from, to]
+      beat_sequence:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          required: [beat_id, function, allowed_action, information_change, evidence_refs]
+          properties:
+            beat_id: { type: string }
+            function: { enum: [setup, pressure, discovery, reversal, choice, exit_hook] }
+            allowed_action: { type: string }
+            information_change: { enum: [none, low_risk, contract_required] }
+            evidence_refs: { type: array, items: { type: string } }
+            style_note: { type: string }
+      tension_curve:
+        type: object
+        required: [opening, escalation, turn, release_or_cutoff]
+      information_release_plan:
+        type: object
+        required: [reveal_now, imply_only, withhold]
+      setup_payoff_links: { type: array }
+      character_decision_points: { type: array }
+      pacing_plan:
+        type: object
+        required: [paragraph_shape, dialogue_pressure, description_density]
+      forbidden_story_moves: { type: array }
+      blockers: { type: array }
+  blocked:
+    type: object
+    required: [reason, safe_next_step]

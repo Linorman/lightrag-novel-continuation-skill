@@ -1,0 +1,35 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Canon Capsule"
+type: object
+required: [canon_capsule]
+properties:
+  canon_capsule:
+    type: object
+    required:
+      - capsule_id
+      - status
+      - scope
+      - story_so_far
+      - worldview
+      - major_characters
+      - standing_forbidden
+      - open_threads
+      - style_reminders
+      - source_refs
+      - compression_policy
+    properties:
+      capsule_id: { type: string }
+      status: { enum: [ready, partial, blocked, missing] }
+      scope: { type: object }
+      story_so_far: { type: array, items: { type: string } }
+      worldview: { type: array, items: { type: string } }
+      major_characters:
+        type: array
+        items:
+          type: object
+          required: [name, goals, knows, does_not_know]
+      standing_forbidden: { type: array, items: { type: string } }
+      open_threads: { type: array, items: { type: string } }
+      style_reminders: { type: array, items: { type: string } }
+      source_refs: { type: array, items: { type: string } }
+      compression_policy: { type: object }

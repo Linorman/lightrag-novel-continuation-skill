@@ -15,10 +15,12 @@ Load only the resources needed for the current step.
 
 - `config/defaults.yaml`: retrieval, writing, audit, and revision defaults.
 - `scripts/lightrag_adapter.py`: reusable Python adapter for LightRAG Core, HTTP APIs, and copied chat/context results.
+- `prompts/00_context_capsule_builder.md`: compress stable, global, frequently used canon into a Canon Capsule that is included in every writing run.
 - `prompts/01_brief_parser.md`: turn the user request into a structured brief.
 - `prompts/02_retrieval_planner.md`: build a multi-query LightRAG retrieval plan.
 - `prompts/03_context_pack_builder.md`: merge manifest, canon cards, Style Profile, retrieval results, and the user brief into a Canon Context Pack.
 - `prompts/04_style_profile_builder.md`: build a scene-type-specific Style Profile from adjacent or similar source samples.
+- `prompts/05_story_blueprint_writer.md`: design evidence-bounded scene beats, value shift, information release, and pacing before the Scene Contract.
 - `prompts/05_scene_contract_writer.md`: write a bounded Scene Contract.
 - `prompts/06_contract_auditor.md`: audit the Scene Contract before prose.
 - `prompts/07_scene_writer.md`: write one approved scene inside the contract.
@@ -27,7 +29,7 @@ Load only the resources needed for the current step.
 - `prompts/10_style_auditor.md`: audit prose against the Style Profile only.
 - `prompts/11_revision.md`: revise only audit-targeted issues without adding new facts.
 - `prompts/12_delta_extractor.md`: extract user-approved delta cards for human-reviewed writeback.
-- `schemas/manifest.schema.yaml`, `schemas/canon_card.schema.yaml`, `schemas/style_profile.schema.yaml`, `schemas/context_pack.schema.yaml`, `schemas/scene_contract.schema.yaml`, `schemas/claim_audit.schema.yaml`, `schemas/continuity_audit.schema.yaml`, `schemas/style_audit.schema.yaml`, `schemas/delta_package.schema.yaml`: validate artifacts before handing them to the next step.
+- `schemas/manifest.schema.yaml`, `schemas/context_capsule.schema.yaml`, `schemas/canon_card.schema.yaml`, `schemas/style_profile.schema.yaml`, `schemas/context_pack.schema.yaml`, `schemas/story_blueprint.schema.yaml`, `schemas/scene_contract.schema.yaml`, `schemas/claim_audit.schema.yaml`, `schemas/continuity_audit.schema.yaml`, `schemas/style_audit.schema.yaml`, `schemas/delta_package.schema.yaml`: validate artifacts before handing them to the next step.
 - `examples/lightrag_adapter_contract.md`: read when no project adapter contract is available.
 - `examples/runbook.md`: read for an end-to-end example.
 
@@ -37,6 +39,7 @@ Prefer the bundled scripts for deterministic preparation and audits before askin
 
 - `scripts/split_novel.py`: split cleaned source text into `manifest.yaml` and `chapters/*.md` with stable line refs.
 - `scripts/build_canon_cards.py`: create evidence-safe draft canon card files from split chapters; these are `draft` until human or model extraction confirms facts.
+- `scripts/build_context_capsule.py`: build a compact reusable Canon Capsule from confirmed canon cards for every writing run.
 - `scripts/build_style_profiles.py`: build scene-type Style Profile artifacts from adjacent or similar chapter samples.
 - `scripts/retrieve_context_pack.py`: merge brief, manifest, canon cards, Style Profile, and normalized retrieval results into a Canon Context Pack.
 - `scripts/audit_draft_claims.py`: run deterministic high-risk claim and creative-budget checks before or alongside the model Claim Audit.
@@ -50,8 +53,8 @@ Choose the smallest workflow that satisfies the user request.
 
 | User request | Required workflow |
 |---|---|
-| Continue a chapter or write the next scene | Brief -> locate continuation point -> load manifest/cards -> Style Profile -> retrieval plan -> retrieval -> Canon Context Pack -> Scene Contract -> contract audit -> scene draft -> claim audit -> continuity audit -> style audit -> targeted revision |
-| Create only a scene plan | Brief -> locate continuation point -> load manifest/cards -> Style Profile -> retrieval -> Canon Context Pack -> Scene Contract -> contract audit |
+| Continue a chapter or write the next scene | Brief -> locate continuation point -> load Canon Capsule + manifest/cards -> Style Profile -> retrieval plan -> retrieval -> Canon Context Pack -> Story Blueprint -> Scene Contract -> contract audit -> scene draft -> claim audit -> continuity audit -> style audit -> targeted revision |
+| Create only a scene plan | Brief -> locate continuation point -> load Canon Capsule + manifest/cards -> Style Profile -> retrieval -> Canon Context Pack -> Story Blueprint -> Scene Contract -> contract audit |
 | Audit an existing draft | Brief -> retrieve/check evidence for the draft -> Canon Context Pack -> claim audit -> continuity audit -> style audit |
 | Revise an existing draft | Audit first unless valid claim, continuity, and style audits are provided -> targeted revision -> rerun affected audits |
 | Extract cards for LightRAG writeback | Use only user-approved prose -> delta extractor -> human approval queue |
@@ -69,13 +72,15 @@ Ask a clarifying question only when the missing detail materially changes the ta
 Do not write canon-safe prose until all gates pass:
 
 1. Continuation point is located in the manifest or supplied source context.
-2. Adjacent chapter text or canon cards are loaded.
-3. Main character states and knowledge boundaries are explicit.
-4. A scene-type-appropriate Style Profile exists.
-5. Canon Context Pack has `readiness.status: ready`.
-6. Scene Contract has no unsupported high-risk evidence dependency.
-7. Contract Audit approves the contract for writing.
-8. Draft prose passes Claim Audit, Continuity Audit, and Style Audit, or is revised and re-audited.
+2. Canon Capsule is loaded; if absent, build it from confirmed canon cards or explicitly mark it missing/partial.
+3. Adjacent chapter text or canon cards are loaded.
+4. Main character states and knowledge boundaries are explicit.
+5. A scene-type-appropriate Style Profile exists.
+6. Canon Context Pack has `readiness.status: ready`.
+7. Story Blueprint defines the scene value shift, pressure source, information release plan, and forbidden story moves.
+8. Scene Contract has no unsupported high-risk evidence dependency and carries the Story Blueprint forward.
+9. Contract Audit approves the contract for writing.
+10. Draft prose passes Claim Audit, Continuity Audit, and Style Audit, or is revised and re-audited.
 
 If a gate fails, retrieve more evidence, build missing cards/profile artifacts, ask for the missing continuation point, or output an explicitly labeled non-canon draft only if the user permits it.
 
@@ -142,9 +147,9 @@ Use `prompts/01_brief_parser.md`. Validate against `schemas/brief.schema.yaml`.
 
 Use a chapter manifest or user-supplied source context to identify the current chapter/scene boundary, previous chapter, next chapter, current timeline position, and immediate hook. If no manifest exists, ask for the location or build a provisional manifest before canon-safe writing.
 
-### 3. Load Canon State
+### 3. Load Canon Capsule and Canon State
 
-Load adjacent chapter text and canon cards. If cards are missing, run `scripts/build_canon_cards.py` first, then validate card shape with `schemas/canon_card.schema.yaml`. Character `knows` and `does_not_know` fields are hard constraints.
+Load `canon_capsule.yaml`, adjacent chapter text, and canon cards. If the capsule is missing but confirmed canon cards exist, run `scripts/build_context_capsule.py` or use `prompts/00_context_capsule_builder.md`, then validate against `schemas/context_capsule.schema.yaml`. If cards are missing, run `scripts/build_canon_cards.py` first, then validate card shape with `schemas/canon_card.schema.yaml`. Character `knows` and `does_not_know` fields are hard constraints.
 
 ### 4. Plan and Run Retrieval
 
@@ -156,17 +161,21 @@ Use `scripts/build_style_profiles.py` or `prompts/04_style_profile_builder.md`. 
 
 ### 6. Build Canon Context Pack
 
-Use `scripts/retrieve_context_pack.py` or `prompts/03_context_pack_builder.md`. Validate against `schemas/context_pack.schema.yaml`. Block if adjacent plot, main character state, knowledge boundaries, high-risk evidence, source refs, or Style Profile are missing.
+Use `scripts/retrieve_context_pack.py` or `prompts/03_context_pack_builder.md`, and include the Canon Capsule in the Context Pack. Validate against `schemas/context_pack.schema.yaml`. Block if adjacent plot, main character state, knowledge boundaries, high-risk evidence, source refs, or Style Profile are missing.
 
-### 7. Write and Audit the Scene Contract
+### 7. Write the Story Blueprint
 
-Use `prompts/05_scene_contract_writer.md`, then `prompts/06_contract_auditor.md`. Validate the contract with `schemas/scene_contract.schema.yaml`. Do not write prose if the contract audit is not `pass`.
+Use `prompts/05_story_blueprint_writer.md`. Validate against `schemas/story_blueprint.schema.yaml`. The blueprint must define scene value shift, beat sequence, information release, withheld secrets, and pacing plan. Do not proceed to contract while the blueprint is blocked.
 
-### 8. Write One Scene
+### 8. Write and Audit the Scene Contract
+
+Use `prompts/05_scene_contract_writer.md` to convert the Story Blueprint into evidence dependencies and creative budget, then use `prompts/06_contract_auditor.md`. Validate the contract with `schemas/scene_contract.schema.yaml`. Do not write prose if the contract audit is not `pass`.
+
+### 9. Write One Scene
 
 Use `prompts/07_scene_writer.md`. Write only the requested `scene_id`, inside the approved Scene Contract, with the approved Style Profile.
 
-### 9. Run Separate Audits
+### 10. Run Separate Audits
 
 Run all three audits:
 
@@ -174,15 +183,15 @@ Run all three audits:
 - `prompts/09_continuity_auditor.md` for state, timeline, causality, knowledge, and thread movement.
 - `scripts/audit_style.py` plus `prompts/10_style_auditor.md` for Style Profile fidelity only.
 
-### 10. Revise Targeted Issues
+### 11. Revise Targeted Issues
 
 Use `prompts/11_revision.md`. Fix facts and continuity before style. If revision changes facts, rerun Claim Audit. If revision changes state movement, rerun Continuity Audit. If revision changes voice, rerun Style Audit.
 
-### 11. Merge Final Scenes
+### 12. Merge Final Scenes
 
 Save each approved scene as its own `scene_<id>_final.md` file. For multi-scene outputs, run `scripts/merge_scenes.py` after the affected audits pass, producing a total chapter/article manuscript such as `chapter_048_final.md`. Deliver both the per-scene files and the merged total text.
 
-### 12. Extract Delta Cards After Approval
+### 13. Extract Delta Cards After Approval
 
 Only after the user approves prose, use `prompts/12_delta_extractor.md`. Validate against `schemas/delta_package.schema.yaml`. Delta cards must remain `canon_status: pending_human_approval` until a human confirms ingestion.
 
@@ -215,12 +224,14 @@ canon_conflict:
 ```text
 [ ] Parse brief
 [ ] Locate continuation point
+[ ] Load or build Canon Capsule
 [ ] Load manifest or adjacent chapter text
 [ ] Load canon cards
 [ ] Plan retrieval
 [ ] Retrieve LightRAG evidence with chunks/references
 [ ] Build Style Profile
 [ ] Build Canon Context Pack
+[ ] Write Story Blueprint
 [ ] Write Scene Contract
 [ ] Audit Scene Contract
 [ ] Write one scene

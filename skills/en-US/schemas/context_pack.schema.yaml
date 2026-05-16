@@ -9,6 +9,7 @@ properties:
     required:
       - target
       - chapter_manifest
+      - canon_capsule
       - canon_cards
       - style_profile
       - source_index
@@ -32,6 +33,9 @@ properties:
           novel_id: { type: string }
           source_text: { type: [string, "null"] }
           chapters: { type: array }
+      canon_capsule:
+        type: object
+        required: [capsule_id, status, story_so_far, worldview, major_characters, standing_forbidden, open_threads, source_refs]
       canon_cards:
         type: array
         items:

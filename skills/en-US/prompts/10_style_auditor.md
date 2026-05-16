@@ -19,11 +19,12 @@ style_audit:
   matched: []
   deviations:
     - severity: "high | medium | low"
-      type: "pov_drift | narration_distance | diction | rhythm | dialogue | imagery | emotional_temperature | genre_voice"
+      type: "pov_drift | narration_distance | diction | rhythm | dialogue | imagery | emotional_temperature | genre_voice | modelism"
       quote: "..."
       expected: "..."
       actual: "..."
       fix_strategy: "..."
+  modelism_count: 0
   rewrite_scope: "none | local | broad"
 ```
 
@@ -33,3 +34,4 @@ Rules:
 3. Compare against the specific scene-type Style Profile, not generic quality standards.
 4. Fix strategies must preserve the existing fact structure.
 5. If the Style Profile is missing or blocked, set `status: blocked`.
+6. Flag common model-favored tics, repeated sentence openings, abstract atmosphere stacking, and generic connective phrasing not supported by the source samples; fixes must return to source-grounded action, sensory detail, or dialogue habits.

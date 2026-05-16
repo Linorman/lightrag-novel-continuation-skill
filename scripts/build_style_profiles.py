@@ -13,6 +13,16 @@ except ImportError:  # pragma: no cover
 
 DIALOGUE_RE = re.compile(r"^\s*(「|『|“|\")|」|』|”")
 SENSORY_TERMS = {"sound", "smell", "cold", "warm", "dark", "light", "水声", "气味", "冰冷", "温热", "黑暗", "光"}
+STOP_BIGRAMS = {
+    "一个",
+    "这个",
+    "那个",
+    "什么",
+    "没有",
+    "只是",
+    "仍是",
+    "又说",
+}
 
 
 def build_style_profile(
@@ -57,17 +67,25 @@ def build_style_profile(
             },
             "diction": {
                 "lexical_register": "plain/direct" if avg_sentence < 45 else "expository",
-                "recurring_phrases": [],
+                "recurring_phrases": _frequent_terms(combined),
                 "taboo_phrases": [],
+                "modelism_watchlist": [
+                    "仿佛",
+                    "某种",
+                    "像是",
+                    "不是...而是...",
+                    "as if",
+                    "some kind of",
+                ],
             },
             "dialogue": {
                 "dialogue_ratio": dialogue_ratio,
-                "speaker_habits": [],
+                "speaker_habits": _dialogue_habits(combined),
                 "attribution_style": "infer from source samples; avoid adding explanatory dialogue",
             },
             "imagery": {
                 "sensory_density": _sensory_density(combined),
-                "common_imagery": [],
+                "common_imagery": _common_imagery(combined),
                 "forbidden_imagery": [],
             },
             "humor_and_emotion": {
@@ -140,6 +158,52 @@ def _sensory_density(text: str) -> str:
     if count <= 3:
         return "medium"
     return "high"
+
+
+def _common_imagery(text: str) -> list[str]:
+    lowered = text.lower()
+    hits = []
+    for term in sorted(SENSORY_TERMS, key=len, reverse=True):
+        if term.lower() in lowered:
+            hits.append(term)
+    return hits[:10]
+
+
+def _frequent_terms(text: str, *, limit: int = 12) -> list[str]:
+    counts: dict[str, int] = {}
+
+    for match in re.finditer(r"[\u4e00-\u9fff]{2,12}", text):
+        segment = match.group(0)
+        for size in (2, 3, 4):
+            for index in range(0, max(len(segment) - size + 1, 0)):
+                term = segment[index : index + size]
+                if term in STOP_BIGRAMS:
+                    continue
+                counts[term] = counts.get(term, 0) + 1
+
+    for match in re.finditer(r"\b[A-Za-z][A-Za-z'-]{2,}\b", text):
+        term = match.group(0).lower()
+        counts[term] = counts.get(term, 0) + 1
+
+    ranked = sorted(
+        ((term, count) for term, count in counts.items() if count >= 2),
+        key=lambda item: (-item[1], -len(item[0]), item[0]),
+    )
+    return [term for term, _ in ranked[:limit]]
+
+
+def _dialogue_habits(text: str, *, limit: int = 8) -> list[str]:
+    counts: dict[str, int] = {}
+    for quote in re.findall(r"[「『“\"]([^」』”\"]{1,30})[」』”\"]", text):
+        cleaned = quote.strip(" ，。！？!?…")
+        if not cleaned:
+            continue
+        counts[cleaned] = counts.get(cleaned, 0) + 1
+    ranked = sorted(
+        ((quote, count) for quote, count in counts.items() if count >= 2),
+        key=lambda item: (-item[1], item[0]),
+    )
+    return [quote for quote, _ in ranked[:limit]]
 
 
 def main() -> None:

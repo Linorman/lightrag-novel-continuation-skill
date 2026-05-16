@@ -10,8 +10,10 @@ properties:
     required:
       - scene_id
       - status
+      - story_blueprint_ref
       - entry_state
       - scene_goal
+      - beat_constraints
       - allowed_information_gain
       - evidence_dependencies
       - creative_budget
@@ -23,8 +25,14 @@ properties:
     properties:
       scene_id: { type: string }
       status: { enum: [ready, needs_more_retrieval, blocked] }
+      story_blueprint_ref: { type: string }
       entry_state: { type: object }
       scene_goal: { type: string }
+      beat_constraints:
+        type: array
+        items:
+          type: object
+          required: [beat_id, required_function, allowed_action]
       allowed_information_gain: { type: array }
       evidence_dependencies:
         type: array

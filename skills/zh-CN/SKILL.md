@@ -15,10 +15,12 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 
 - `config/defaults.yaml`：检索、写作、审校和修订默认参数。
 - `scripts/lightrag_adapter.py`：可复用 Python adapter，支持 LightRAG Core、HTTP API、复制粘贴的 chat/context 结果归一化。
+- `prompts/00_context_capsule_builder.md`：把稳定、全局、高频使用的正史信息压缩为每次创作固定带入的 Canon Capsule。
 - `prompts/01_brief_parser.md`：把用户请求解析为结构化 brief。
 - `prompts/02_retrieval_planner.md`：生成多路 LightRAG 检索计划。
 - `prompts/03_context_pack_builder.md`：把 manifest、canon cards、Style Profile、检索结果和用户 brief 合成为 Canon Context Pack。
 - `prompts/04_style_profile_builder.md`：基于相邻或同类样本构造按场景类型区分的 Style Profile。
+- `prompts/05_story_blueprint_writer.md`：在 Scene Contract 前设计受证据约束的场景节拍、价值转移、信息释放和节奏计划。
 - `prompts/05_scene_contract_writer.md`：生成有边界的 Scene Contract。
 - `prompts/06_contract_auditor.md`：在写正文前审校 Scene Contract。
 - `prompts/07_scene_writer.md`：在契约内写一个已批准场景。
@@ -27,7 +29,7 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 - `prompts/10_style_auditor.md`：只对照 Style Profile 审校文风。
 - `prompts/11_revision.md`：只修订审校指出的问题，不新增事实。
 - `prompts/12_delta_extractor.md`：从用户已确认正文中提取供人工确认回写的 delta cards。
-- `schemas/manifest.schema.yaml`、`schemas/canon_card.schema.yaml`、`schemas/style_profile.schema.yaml`、`schemas/context_pack.schema.yaml`、`schemas/scene_contract.schema.yaml`、`schemas/claim_audit.schema.yaml`、`schemas/continuity_audit.schema.yaml`、`schemas/style_audit.schema.yaml`、`schemas/delta_package.schema.yaml`：进入下一步前检查产物结构。
+- `schemas/manifest.schema.yaml`、`schemas/context_capsule.schema.yaml`、`schemas/canon_card.schema.yaml`、`schemas/style_profile.schema.yaml`、`schemas/context_pack.schema.yaml`、`schemas/story_blueprint.schema.yaml`、`schemas/scene_contract.schema.yaml`、`schemas/claim_audit.schema.yaml`、`schemas/continuity_audit.schema.yaml`、`schemas/style_audit.schema.yaml`、`schemas/delta_package.schema.yaml`：进入下一步前检查产物结构。
 - `examples/lightrag_adapter_contract.md`：项目没有 adapter 约定时读取。
 - `examples/runbook.md`：需要端到端示例时读取。
 
@@ -37,6 +39,7 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 
 - `scripts/split_novel.py`：把清洗后的原文切分为 `manifest.yaml` 和 `chapters/*.md`，保留稳定行号引用。
 - `scripts/build_canon_cards.py`：从切分章节生成证据安全的 draft canon cards；事实经人工或模型抽取确认前仍是 `draft`。
+- `scripts/build_context_capsule.py`：从已确认 canon cards 生成短小、可复用、每次创作固定带入的 Canon Capsule。
 - `scripts/build_style_profiles.py`：从相邻或同类章节样本生成按场景类型区分的 Style Profile。
 - `scripts/retrieve_context_pack.py`：合并 brief、manifest、canon cards、Style Profile 和归一化检索结果，生成 Canon Context Pack。
 - `scripts/audit_draft_claims.py`：在模型 Claim Audit 前或同时，确定性检查高风险事实主张和创作预算越界。
@@ -50,8 +53,8 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 
 | 用户请求 | 必要流程 |
 |---|---|
-| 续写章节或写下一场景 | Brief -> 定位续写点 -> 加载 manifest/cards -> Style Profile -> 检索计划 -> 检索 -> Canon Context Pack -> Scene Contract -> 契约审校 -> 场景草稿 -> Claim Audit -> Continuity Audit -> Style Audit -> 定向修订 |
-| 只要场景方案 | Brief -> 定位续写点 -> 加载 manifest/cards -> Style Profile -> 检索 -> Canon Context Pack -> Scene Contract -> 契约审校 |
+| 续写章节或写下一场景 | Brief -> 定位续写点 -> 加载 Canon Capsule + manifest/cards -> Style Profile -> 检索计划 -> 检索 -> Canon Context Pack -> Story Blueprint -> Scene Contract -> 契约审校 -> 场景草稿 -> Claim Audit -> Continuity Audit -> Style Audit -> 定向修订 |
+| 只要场景方案 | Brief -> 定位续写点 -> 加载 Canon Capsule + manifest/cards -> Style Profile -> 检索 -> Canon Context Pack -> Story Blueprint -> Scene Contract -> 契约审校 |
 | 审校已有草稿 | Brief -> 围绕草稿查证据 -> Canon Context Pack -> Claim Audit -> Continuity Audit -> Style Audit |
 | 修订已有草稿 | 先审校，除非用户已提供有效的事实、连续性和文风审校 -> 定向修订 -> 重跑受影响审校 |
 | 提取 LightRAG 回写卡片 | 只使用用户已确认正文 -> delta extractor -> 人工确认队列 |
@@ -69,13 +72,15 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 所有门禁通过前，不要写正史安全正文：
 
 1. 已在 manifest 或用户提供的原文上下文中定位续写点。
-2. 已加载相邻章节文本或 canon cards。
-3. 主要人物状态和认知边界明确。
-4. 存在匹配目标场景类型的 Style Profile。
-5. Canon Context Pack 的 `readiness.status` 为 `ready`。
-6. Scene Contract 没有无证据高风险依赖。
-7. Contract Audit 批准进入写作。
-8. 正文草稿通过 Claim Audit、Continuity Audit 和 Style Audit，或已定向修订并重审。
+2. 已加载 Canon Capsule；若不存在，先从 confirmed canon cards 构造，或明确标记为 missing/partial。
+3. 已加载相邻章节文本或 canon cards。
+4. 主要人物状态和认知边界明确。
+5. 存在匹配目标场景类型的 Style Profile。
+6. Canon Context Pack 的 `readiness.status` 为 `ready`。
+7. Story Blueprint 明确场景价值转移、压力源、信息释放计划和 forbidden story moves。
+8. Scene Contract 没有无证据高风险依赖，并承接 Story Blueprint。
+9. Contract Audit 批准进入写作。
+10. 正文草稿通过 Claim Audit、Continuity Audit 和 Style Audit，或已定向修订并重审。
 
 门禁失败时，先补检索、构造缺失 cards/profile、询问续写点；只有用户明确允许时，才输出标明非正史的探索草稿。
 
@@ -142,9 +147,9 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 
 使用 chapter manifest 或用户提供的原文上下文确定当前章/场景边界、上一章、下一章、当前时间点和直接钩子。没有 manifest 时，先询问位置或构造临时 manifest。
 
-### 3. 加载正史状态
+### 3. 加载 Canon Capsule 和正史状态
 
-加载相邻章节文本和 canon cards。缺少 cards 时先运行 `scripts/build_canon_cards.py`，再按 `schemas/canon_card.schema.yaml` 检查。人物 `knows` 和 `does_not_know` 是硬约束。
+加载 `canon_capsule.yaml`、相邻章节文本和 canon cards。缺少 capsule 但已有 confirmed canon cards 时，先运行 `scripts/build_context_capsule.py` 或使用 `prompts/00_context_capsule_builder.md`，并按 `schemas/context_capsule.schema.yaml` 检查。缺少 cards 时先运行 `scripts/build_canon_cards.py`，再按 `schemas/canon_card.schema.yaml` 检查。人物 `knows` 和 `does_not_know` 是硬约束。
 
 ### 4. 计划并执行检索
 
@@ -156,17 +161,21 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 
 ### 6. 构造 Canon Context Pack
 
-使用 `scripts/retrieve_context_pack.py` 或 `prompts/03_context_pack_builder.md`。按 `schemas/context_pack.schema.yaml` 检查。相邻剧情、主要人物状态、认知边界、高风险证据、source refs 或 Style Profile 缺失时阻塞。
+使用 `scripts/retrieve_context_pack.py` 或 `prompts/03_context_pack_builder.md`，并把 Canon Capsule 放入 Context Pack。按 `schemas/context_pack.schema.yaml` 检查。相邻剧情、主要人物状态、认知边界、高风险证据、source refs 或 Style Profile 缺失时阻塞。
 
-### 7. 写并审校 Scene Contract
+### 7. 写 Story Blueprint
 
-使用 `prompts/05_scene_contract_writer.md`，然后使用 `prompts/06_contract_auditor.md`。按 `schemas/scene_contract.schema.yaml` 检查。contract audit 不是 `pass` 时不得写正文。
+使用 `prompts/05_story_blueprint_writer.md`，并按 `schemas/story_blueprint.schema.yaml` 检查。蓝图必须明确 scene value shift、beat sequence、信息释放、保留的秘密和节奏计划。蓝图 blocked 时不得进入契约。
 
-### 8. 写一个场景
+### 8. 写并审校 Scene Contract
+
+使用 `prompts/05_scene_contract_writer.md`，把 Story Blueprint 转成有证据依赖和创作预算的契约，然后使用 `prompts/06_contract_auditor.md`。按 `schemas/scene_contract.schema.yaml` 检查。contract audit 不是 `pass` 时不得写正文。
+
+### 9. 写一个场景
 
 使用 `prompts/07_scene_writer.md`。只写指定 `scene_id`，且必须在已批准 Scene Contract 和 Style Profile 内。
 
-### 9. 分离三类审校
+### 10. 分离三类审校
 
 必须运行：
 
@@ -174,15 +183,15 @@ description: 基于已有 LightRAG 知识库续写、扩写、修订、审校和
 - `prompts/09_continuity_auditor.md`：检查状态、时间线、因果、认知和线索推进。
 - `scripts/audit_style.py` 加 `prompts/10_style_auditor.md`：只检查 Style Profile 贴合度。
 
-### 10. 定向修订
+### 11. 定向修订
 
 使用 `prompts/11_revision.md`。先修事实和连续性，再修文风。修订改变事实时重跑 Claim Audit；改变状态推进时重跑 Continuity Audit；改变叙事声音时重跑 Style Audit。
 
-### 11. 合并最终场景
+### 12. 合并最终场景
 
 每个已批准场景都保存为独立的 `scene_<id>_final.md`。多场景输出在受影响审校通过后，运行 `scripts/merge_scenes.py` 生成总体章节/文章正文，例如 `chapter_048_final.md`。交付时同时给出分场景正文和合并后的总体正文。
 
-### 12. 用户确认后提取 Delta Cards
+### 13. 用户确认后提取 Delta Cards
 
 只有用户确认正文后，才使用 `prompts/12_delta_extractor.md`。按 `schemas/delta_package.schema.yaml` 检查。Delta cards 在人工确认前必须保持 `canon_status: pending_human_approval`。
 
@@ -215,12 +224,14 @@ canon_conflict:
 ```text
 [ ] 解析 brief
 [ ] 定位续写点
+[ ] 加载或构造 Canon Capsule
 [ ] 加载 manifest 或相邻章节文本
 [ ] 加载 canon cards
 [ ] 制定检索计划
 [ ] 检索带 chunks/references 的 LightRAG 证据
 [ ] 构造 Style Profile
 [ ] 构造 Canon Context Pack
+[ ] 写 Story Blueprint
 [ ] 写 Scene Contract
 [ ] 审校 Scene Contract
 [ ] 写一个场景

@@ -6,13 +6,15 @@
 
 1. 把用户请求解析为结构化 brief。
 2. 定位续写点，并加载相邻章节文本或 canon cards。
-3. 构造按场景类型区分的 Style Profile，而不是只写泛泛文风要求。
-4. 尽可能用 context-only 模式并带 chunk content 查询 LightRAG。
-5. 把 manifest/cards/检索/文风证据压缩成带 source references 和硬 readiness 门禁的 Canon Context Pack。
-6. 生成并审校带证据依赖和收窄创作预算的 Scene Contract。
-7. 在已批准 Scene Contract 内分场景写正文。
-8. 分别运行 Claim、Continuity、Style 三类审校，再只修订目标问题。
-9. 用户确认后，提取 delta cards，进入人工确认后的 LightRAG 入库队列。
+3. 加载短小的 Canon Capsule，固定带入稳定故事现状、世界观规则、主要人物、长期禁令和未解主线。
+4. 构造按场景类型区分的 Style Profile，而不是只写泛泛文风要求。
+5. 尽可能用 context-only 模式并带 chunk content 查询 LightRAG。
+6. 把 capsule/manifest/cards/检索/文风证据压缩成带 source references 和硬 readiness 门禁的 Canon Context Pack。
+7. 生成 Story Blueprint，明确场景价值转移、节拍、张力曲线、信息释放和节奏计划。
+8. 生成并审校带证据依赖和收窄创作预算的 Scene Contract。
+9. 在已批准 Scene Contract 内分场景写正文。
+10. 分别运行 Claim、Continuity、Style 三类审校，再只修订目标问题。
+11. 用户确认后，提取 delta cards，进入人工确认后的 LightRAG 入库队列。
 
 ## 仓库结构
 
@@ -49,8 +51,10 @@
 - `brief.yaml`
 - `retrieval_plan.yaml`
 - `retrieval_results/*.yaml`
+- `canon_capsule.yaml`
 - `style_profile.yaml`
 - `canon_context_pack.yaml`
+- `story_blueprint.yaml`
 - `scene_contract.yaml`
 - `contract_audit.yaml`
 - `scene_S01_draft.md`
@@ -72,10 +76,11 @@
 
 - `split_novel.py`：把清洗后的原文切分成 chapter manifest 和章节文件。
 - `build_canon_cards.py`：从切分章节生成证据安全的 draft canon cards。
+- `build_context_capsule.py`：从已确认 canon cards 生成短小可复用的 Canon Capsule。
 - `build_style_profiles.py`：生成按场景类型区分的 Style Profile。
 - `retrieve_context_pack.py`：合并 manifest、cards、style profile 和检索结果，生成 Canon Context Pack。
-- `audit_draft_claims.py`：标记无证据高风险事实和创作预算越界。
-- `audit_style.py`：标记禁用词、POV 和类型文腔漂移。
+- `audit_draft_claims.py`：标记无证据高风险事实、创作预算越界和未批准命名实体引入。
+- `audit_style.py`：标记禁用词、POV、类型文腔漂移、模型口癖和重复句式入口。
 - `merge_scenes.py`：把通过审校的分场景最终正文合并为一个完整章节/文章正文。
 - `lightrag_adapter.py`：归一化 LightRAG Core、HTTP 和复制的 chat-context 结果。
 

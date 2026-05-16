@@ -31,6 +31,7 @@ style_profile:
     lexical_register: null
     recurring_phrases: []
     taboo_phrases: []
+    modelism_watchlist: []
   dialogue:
     dialogue_ratio: null
     speaker_habits: []
@@ -57,3 +58,4 @@ style_profile:
 4. 每条观察都要具体到 writer 和 auditor 可以检查。
 5. 只有原文样本或用户约束支持时，才把泛化建议放入 `taboo_style_moves`。
 6. 主要文风观察必须保留 `source_refs`。
+7. `recurring_phrases`、`speaker_habits` 和 `common_imagery` 应抽取原文可复用的短语、声音和意象；`modelism_watchlist` 应记录会覆盖原文风格的模型口癖。

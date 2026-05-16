@@ -5,6 +5,7 @@ workflow_defaults:
   require_outline_before_prose: true
   require_audit_before_revision: true
   require_user_approval_before_delta: true
+  require_context_capsule: true
   require_evidence_ledger: true
   require_scene_evidence_dependencies: true
   require_creative_budget: true

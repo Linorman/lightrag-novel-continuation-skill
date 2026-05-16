@@ -4,10 +4,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 PROMPT_SEQUENCE = [
+    "00_context_capsule_builder.md",
     "01_brief_parser.md",
     "02_retrieval_planner.md",
     "03_context_pack_builder.md",
     "04_style_profile_builder.md",
+    "05_story_blueprint_writer.md",
     "05_scene_contract_writer.md",
     "06_contract_auditor.md",
     "07_scene_writer.md",
@@ -20,17 +22,20 @@ PROMPT_SEQUENCE = [
 
 SCHEMA_FILES = [
     "manifest.schema.yaml",
+    "context_capsule.schema.yaml",
     "canon_card.schema.yaml",
     "style_profile.schema.yaml",
     "scene_contract.schema.yaml",
     "claim_audit.schema.yaml",
     "continuity_audit.schema.yaml",
     "style_audit.schema.yaml",
+    "story_blueprint.schema.yaml",
 ]
 
 TOOL_SCRIPTS = [
     "split_novel.py",
     "build_canon_cards.py",
+    "build_context_capsule.py",
     "build_style_profiles.py",
     "retrieve_context_pack.py",
     "audit_draft_claims.py",
@@ -75,10 +80,24 @@ def test_context_pack_schema_requires_manifest_cards_profile_and_scene_contract_
         for key in (
             "chapter_manifest",
             "canon_cards",
+            "canon_capsule",
             "style_profile",
             "scene_contract_readiness",
         ):
             assert key in schema_text
+
+
+def test_story_blueprint_is_integrated_between_context_pack_and_scene_contract():
+    for locale in ("en-US", "zh-CN"):
+        skill_text = (ROOT / "skills" / locale / "SKILL.md").read_text(encoding="utf-8")
+        blueprint_prompt = ROOT / "skills" / locale / "prompts" / "05_story_blueprint_writer.md"
+        blueprint_schema = ROOT / "skills" / locale / "schemas" / "story_blueprint.schema.yaml"
+
+        assert blueprint_prompt.is_file()
+        assert blueprint_schema.is_file()
+        assert skill_text.index("prompts/05_story_blueprint_writer.md") < skill_text.index(
+            "prompts/05_scene_contract_writer.md"
+        )
 
 
 def test_skill_docs_mention_required_tool_scripts():

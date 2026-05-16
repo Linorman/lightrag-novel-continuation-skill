@@ -26,7 +26,7 @@ claim_audit:
   creative_budget_violations: []
   issues:
     - severity: "high | medium | low"
-      type: "unsupported_claim | contradicted_claim | overconfident_inference | creative_budget_violation | high_risk_without_evidence"
+      type: "unsupported_claim | contradicted_claim | overconfident_inference | creative_budget_violation | high_risk_without_evidence | new_named_entity_without_evidence"
       quote: "..."
       problem: "..."
       fix_strategy: "..."
@@ -40,3 +40,4 @@ claim_audit:
 3. 无证据高风险主张必须导致 `status: needs_revision` 或 `blocked`。
 4. 与证据矛盾的主张必须是 high severity。
 5. 不要提出文风改写；文风属于 Style Audit。
+6. 草稿引入新人物、新地点、新组织、命名物品或专有名词时，必须能在 Context Pack、Scene Contract 或用户 brief 中找到证据或明确许可。

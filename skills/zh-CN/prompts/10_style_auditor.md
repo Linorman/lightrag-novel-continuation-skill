@@ -19,11 +19,12 @@ style_audit:
   matched: []
   deviations:
     - severity: "high | medium | low"
-      type: "pov_drift | narration_distance | diction | rhythm | dialogue | imagery | emotional_temperature | genre_voice"
+      type: "pov_drift | narration_distance | diction | rhythm | dialogue | imagery | emotional_temperature | genre_voice | modelism"
       quote: "..."
       expected: "..."
       actual: "..."
       fix_strategy: "..."
+  modelism_count: 0
   rewrite_scope: "none | local | broad"
 ```
 
@@ -33,3 +34,4 @@ style_audit:
 3. 必须对照具体场景类型的 Style Profile，不要用泛泛写作质量标准替代。
 4. 修订策略必须保留现有事实结构。
 5. Style Profile 缺失或 blocked 时，设置 `status: blocked`。
+6. 标记模型自身常见口癖、重复句式入口、抽象氛围词堆叠和未由原文支持的万能连接句；修法必须回到原文样本的动作、感官或对白习惯。
